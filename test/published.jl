@@ -14,7 +14,7 @@ using Artifacts
         @test occursin(r"^[0-9a-f]{40}$", e["git-tree-sha1"])
         d = only(e["download"])
         @test occursin(r"^[0-9a-f]{64}$", d["sha256"])
-        @test startswith(d["url"], "https://github.com/NY-Energy-Transition/NYLoadModel.jl/releases/download/")
+        @test startswith(d["url"], "https://github.com/acorn-model/NYLoadModel.jl/releases/download/")
         @test endswith(d["url"], "/$name.tar.gz")
         push!(releases, dirname(d["url"]))
     end

@@ -5,11 +5,11 @@
 # Each <folder> holds the files of one artifact and a NOTICE.md giving their sources, terms and the commit and
 # settings that produced them. For each, the script copies the folder into the local artifact store, writes
 # <tarball dir>/<name>.tar.gz and binds <name> in the repository's Artifacts.toml as a lazy artifact downloaded from
-# https://github.com/NY-Energy-Transition/NYLoadModel.jl/releases/download/<release tag>/<name>.tar.gz, replacing any
+# https://github.com/acorn-model/NYLoadModel.jl/releases/download/<release tag>/<name>.tar.gz, replacing any
 # entry of that name. Upload the tarballs to the release with that tag before publishing it.
 using Pkg.Artifacts
 
-const RELEASES = "https://github.com/NY-Energy-Transition/NYLoadModel.jl/releases/download"
+const RELEASES = "https://github.com/acorn-model/NYLoadModel.jl/releases/download"
 
 function publish(tag::AbstractString, out::AbstractString, specs)
     toml = joinpath(dirname(@__DIR__), "Artifacts.toml")

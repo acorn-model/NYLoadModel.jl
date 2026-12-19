@@ -3,7 +3,7 @@
 **NYLoadModel**
 
 NYLoadModel builds hourly electricity load from weather for New York's 11 NYISO zones (A to K) and for the neighboring
-ISO-NE, PJM and Ontario's IESO, as inputs to the [ACORN](https://github.com/NY-Energy-Transition/ACORN.jl)
+ISO-NE, PJM and Ontario's IESO, as inputs to the [ACORN](https://github.com/acorn-model/ACORN.jl)
 production-cost model.
 
 ## Purpose
@@ -75,7 +75,7 @@ The package needs Julia 1.12 or later. The versions below are those in `Manifest
 ### Instructions
 
 ```
-git clone https://github.com/NY-Energy-Transition/NYLoadModel.jl.git
+git clone https://github.com/acorn-model/NYLoadModel.jl.git
 cd NYLoadModel.jl
 julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
 ```
@@ -160,7 +160,7 @@ julia --project=. -m NYLoadModel levels --res 40% --com 25% --ev 60% --out level
 ## Contribution Guidelines
 
 Please report bugs and ask questions in the repository's
-[GitHub issues](https://github.com/NY-Energy-Transition/NYLoadModel.jl/issues), and propose changes as pull requests.
+[GitHub issues](https://github.com/acorn-model/NYLoadModel.jl/issues), and propose changes as pull requests.
 
 ## API Reference
 

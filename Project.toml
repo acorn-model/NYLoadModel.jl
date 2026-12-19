@@ -1,6 +1,6 @@
 name = "NYLoadModel"
 uuid = "4da900ca-dbe3-49b8-9439-1d84cc7f998c"
-version = "0.3.0"
+version = "0.4.0"
 
 [deps]
 ArgParse = "c7e460c6-2fb9-53a9-8c5b-16f535851c63"

@@ -31,7 +31,7 @@ None yet.
 ## Data reference
 
 The training data are not stored in this repository: the `download-*` commands fetch the load data, and the zone
-temperatures are files of the release `inputs-2026-12-18`. [docs/data.md](docs/data.md) gives each source's location and
+temperatures are files of the release `inputs-2026-12-18b`. [docs/data.md](docs/data.md) gives each source's location and
 terms, and `src/data/PROVENANCE.md` lists the tables shipped in `src/data/`.
 
 - New York's load: NYISO's hourly real-time load by zone (`download-nyiso`).
@@ -41,7 +41,7 @@ terms, and `src/data/PROVENANCE.md` lists the tables shipped in `src/data/`.
   J. S. (2022). IM3/HyperFACETS Thermodynamic Global Warming (TGW) Simulation Datasets [Data set]. Pacific Northwest
   National Laboratory. https://doi.org/10.57931/1885756. New York's zone temperatures,
   `zonal_T2C_<experiment>.csv`, are written from TGW by [acorn-julia](https://github.com/srikrishnan-lab/acorn-julia)'s
-  `scripts/02_load_modeling/01_baseline.ipynb`; the release `inputs-2026-12-18` holds them as
+  `scripts/02_load_modeling/01_baseline.ipynb`; the release `inputs-2026-12-18b` holds them as
   `ny_temperature_<experiment>.tar.gz`.
 - EV charging: NREL's EVI-Pro Lite profiles, summarized in `src/data/ev_profiles.csv`. Wood, E. (2022). Evi-Pro Lite
   API. https://doi.org/10.15483/1855180
@@ -110,7 +110,7 @@ model = NYLoadModel.load_model(joinpath(dir, "baseline.network.json"))
 
 With the published networks and the zone temperatures of TGW's historical experiment
 (`zonal_T2C_historical_1980_2019.csv`, in `ny_temperature_historical_1980_2019.tar.gz` of the release
-`inputs-2026-12-18`), this writes into an ACORN.jl checkout the series for every weather year the file covers completely
+`inputs-2026-12-18b`), this writes into an ACORN.jl checkout the series for every weather year the file covers completely
 (1981-2019), at full adoption and with the EV series, and the run's load configs:
 
 ```

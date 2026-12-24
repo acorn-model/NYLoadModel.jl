@@ -1,5 +1,5 @@
-# Compare two ways of giving GenX's PJM_East and PJM_Rest their hourly load (docs/design.md, "Splitting PJM between
-# PJM_East and PJM_Rest"):
+# Compare two ways of giving GenX's PJM_East and PJM_Rest their hourly load (docs/design/neighbors.md, "Splitting
+# PJM"):
 # - A: a network for each region, trained as the other neighbors' are (`fit_region`) on the sum of its transmission
 #   zones in EIA-930's subregion files and TGW's historical temperatures, which overlap from 18 September 2018 to the
 #   end of 2019;

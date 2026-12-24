@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: "NYLoadModel.jl: hourly electricity load from temperature for New York and its neighbors"
+message: If you use NYLoadModel.jl, please cite the release that you used.
+type: software
+license: MIT
+authors:
+  - family-names: Srikrishnan
+    given-names: Vivek
+    affiliation: Cornell University
+    orcid: "https://orcid.org/0000-0003-0049-3805"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25616530
+    description: All versions
+repository-code: "https://github.com/acorn-model/NYLoadModel.jl"
+abstract: >-
+  Julia package that predicts hourly electricity load from temperature with neural networks, for New York's 11 load
+  zones and for ISO New England, PJM and Ontario. The load can be built for any weather year, historical or from a
+  climate model. For New York, it can include the added load of electric heating and electric vehicles.
+keywords:
+  - electricity demand
+  - load model
+  - neural networks
+  - electrification
+  - New York
+  - Julia

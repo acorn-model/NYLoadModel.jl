@@ -1,5 +1,6 @@
 # Build the documentation site (docs/make.jl) on every pull request, and publish it to the gh-pages branch, which
-# GitHub Pages serves, from main (the "dev" version) and from each version tag.
+# GitHub Pages serves, from main (the "dev" version) and from each version tag. The build runs the tutorial, which
+# downloads the networks and temperatures (12 MB) of a release of this repository.
 name: docs
 
 on:

@@ -108,6 +108,8 @@ julia --project=. -m NYLoadModel build --temperature data/zonal_T2C_historical_1
     --comstock-model data/comstock_up01_08.network.json --comstock-level 1 --ev
 ```
 
+The [tutorial](notebooks/tutorial.ipynb) goes through these steps with plots.
+
 ## With ACORN and the other packages
 
 NYLoadModel.jl works without ACORN. For ACORN it writes New York's four load series, the tables that spread three of
@@ -121,6 +123,8 @@ to ERA5, which the current networks were trained on.
 
 The [documentation site](https://acorn-model.github.io/NYLoadModel.jl/) holds these pages and the API reference.
 
+- [Tutorial](notebooks/tutorial.ipynb): from temperature to load for a cold week and a hot week, with heat pumps and
+  electric vehicles.
 - [How the load is modeled](docs/model.md): the four components, the networks and the electrification levels.
 - [Temperatures and networks](docs/temperatures.md): the temperatures the model reads, and the published files.
 - [New York's load](docs/new-york.md): how to build the series, and the files that come out.

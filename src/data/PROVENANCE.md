@@ -16,8 +16,3 @@ forbid using the names DOE, NLR or the Alliance for Energy Innovation to endorse
 and the data come with no warranty.
 
 Bus numbers are the NYgrid bus indices (`busIdx`), which ACORN uses as `bus_id`.
-
-Before its first release, the package shipped ACORN.jl's `runs/test_run/config/load/load_resstock_config.csv` and
-`load_comstock_config.csv` (from its first commit, ca57c78) for the building components instead. They are attributed to
-acorn-julia's `assign_loads_to_bus`, but its current method applied to NREL's 2024 files does not reproduce them
-(`docs/design.md`, "Zone shares of the building load").

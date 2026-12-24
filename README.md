@@ -35,9 +35,9 @@ day of the week and holidays. They take no past load, so a weather year needs on
 The heat pump networks predict the load if every building that can take the heat pumps had them. An electrification
 level between 0 and 1 scales that load. For electric vehicles, you set the number of vehicles.
 
-Each neighbor has one network for its total load, trained as New York's baseline is. The [design notes](docs/design.md)
-say more, and give the tests: with 2016 left out of the training, the mean absolute error of New York's hourly load in
-2016 is 1.8%.
+Each neighbor has one network for its total load, trained as New York's baseline is. [How the load is
+modeled](docs/model.md) says more. [Accuracy](docs/accuracy.md) gives the tests: with 2016 left out of the training, the
+mean absolute error of New York's hourly load in 2016 is 1.8%.
 
 ## Which temperatures to use
 
@@ -50,7 +50,7 @@ The release also holds corrected temperatures from the Thermodynamic Global Warm
 1980 to 2019, and four futures for 2020 to 2059.
 
 The function `published_path` downloads the older networks of release `data-2026-12-18`, which were trained on TGW's
-temperatures without a correction. The releases' notes say which files go together.
+temperatures without a correction. [Temperatures and networks](docs/temperatures.md) says which files go together.
 
 ## What it does not model
 
@@ -116,10 +116,18 @@ to ERA5, which the current networks were trained on.
 
 ## Documentation
 
-- [Usage](docs/usage.md): every command and its options.
+- [How the load is modeled](docs/model.md): the four components, the networks and the electrification levels.
+- [Temperatures and networks](docs/temperatures.md): the temperatures the model reads, and the published files.
+- [New York's load](docs/new-york.md): how to build the series, and the files that come out.
+- [Electrification levels](docs/levels.md): how to choose a level, or match a target load or a scenario.
+- [The neighbors' load](docs/neighbors.md): ISO-NE, PJM and Ontario.
+- [Training the networks](docs/training.md): how to download the load data and train.
+- [Accuracy](docs/accuracy.md): how the model was tested, and its errors.
+- [Commands](docs/commands.md): every command and option.
 - [Data sources](docs/data.md): each source and its terms.
-- [Design](docs/design.md): the reasoning behind the model, and the tests.
-- [Parity](docs/parity.md): the checks of the code against a second implementation.
+- Design notes, in `docs/design/`: the reasoning behind [New York's load](docs/design/new-york.md), the [electric
+  vehicles](docs/design/ev.md), the [neighbors' load](docs/design/neighbors.md) and the [training
+  method](docs/design/training.md).
 
 ## Sources and license
 

@@ -24,7 +24,7 @@ end
 # Default training years, all ending in 2019, the last year of TGW's historical temperatures: for ISO-NE, every year of
 # its FERC Form 714 total, which starts in 2006; for IESO, the full calendar years of Ontario Demand, which starts on 1
 # May 2002; for PJM, FERC Form 714's years after EKPC joined in June 2013 except 2015, whose monthly totals are too low
-# (docs/design.md, "Neighboring regions' load data"). PJM_East and PJM_Rest sum the transmission zones of EIA-930's
+# (docs/design/neighbors.md). PJM_East and PJM_Rest sum the transmission zones of EIA-930's
 # subregion files, whose usable hours start on 18 September 2018, so they have 2018 and 2019 only.
 const PJM_EAST_ZONES = ["AECO", "BGE", "DPL", "JCPL", "PECO", "PEPCO", "PSEG", "RECO"]
 const PJM_REST_ZONES = ["AEP", "APS", "ATSI", "COMED", "DAY", "DEOK", "DOM", "DUQ", "EKPC", "METED", "PENELEC", "PPL"]

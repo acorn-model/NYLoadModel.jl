@@ -1,7 +1,7 @@
 # Day-of-week experiment (2026-12-08)
 
 Does day of week improve acorn-julia's baseline load network, and does a network without lagged load do better?
-`docs/design.md` reports the results.
+`docs/accuracy.md` and `docs/design/new-york.md` report the results.
 
 The Python scripts that ran the experiment are at the tag `python-final`, in this folder:
 

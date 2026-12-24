@@ -2,7 +2,7 @@
 Historical PJM load by transmission zone: download from Data Miner and preparation.
 
 PJM's terms allow internal use of Data Miner's data only and forbid redistributing it, or anything derived from it,
-without a PJM membership (the guide's wording is quoted in docs/design.md). In this repository the files go under
+without a PJM membership (docs/data.md quotes the guide). In this repository the files go under
 data/, which git ignores. Do not commit them, the networks trained on them or the series those networks predict.
 
 The feed is hrl_load_metered: one row per load area and hour, with the hour's beginning in UTC

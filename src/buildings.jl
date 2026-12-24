@@ -7,7 +7,7 @@
 # - commercial: ComStock 2024 release 1 (AMY2018), default upgrades 1 and 8 together: variable-speed heat pump rooftop
 #   units with electric backup (upgrade 1, for buildings with packaged single-zone air conditioners) and heat pump
 #   boilers with electric backup (upgrade 8, for buildings heated by natural gas boilers). No building takes both
-#   (docs/design.md, "Commercial heat pumps").
+#   (docs/design/new-york.md, "Heat pumps for commercial buildings").
 #
 # A sector can take several upgrades (`upgrade_list`), whose increases are summed; this is right only for upgrades that
 # apply to different buildings. The target is the electricity increase over the baseline stock, -(electricity savings),
@@ -17,7 +17,7 @@
 # times the network's output for that zone's own temperature. Each zone's scale is set after training so that the zone's
 # 2018 total over the target period equals NREL's for the counties in it (`zone_target`). Using a zone's share as its
 # scale would count the zone's climate twice, since the share already reflects the zone's 2018 weather and the network
-# then responds to the zone's temperature (docs/design.md, "Zone shares of the building load").
+# then responds to the zone's temperature (docs/design/new-york.md, "One network for each building sector").
 #
 # NREL timestamps are local standard time (UTC-5 all year: the 2018 files have 02:15 on 11 March and a single 01:15 on
 # 4 November) and mark the end of each 15-minute step (the first is 00:15 on 1 January).

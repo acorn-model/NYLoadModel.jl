@@ -1,19 +1,39 @@
-# From zonal temperature to sienna_ny's load files, one weather year at a time.
+# From zonal temperature to ACORN's load files, one weather year at a time.
 
 """
     build(temperature, years, series_dir; config_dir=nothing, baseline=nothing, sectors=Dict(), sector_levels=Dict(),
-          ev=nothing, calendar_year=SIENNA_YEAR, baseline_year=nothing, var="T2C", verbose=true)
+          ev=nothing, calendar_year=2019, baseline_year=nothing, var="T2C", verbose=true) -> DataFrame
 
-Write load_<component>_<year>.csv for each weather year in `years` (`nothing`: every year the temperature covers
-completely, `complete_years`) and, if `config_dir` is given, the configs.
+Write New York's load as ACORN's files: one file for each component and weather year, and the tables that spread each
+zone's load over ACORN's buses.
 
-`temperature` is a path to a zonal temperature file (`read_zonal_temperature`) or a wide table. `sectors` maps
-"resstock" and "comstock" to a `SectorModel`, and `sector_levels` maps them to a level Dict by zone. `ev` is an
-`EVModel`, whose series (load_ev_<year>.csv) is written for its fleet; no EV config is written, so a run keeps its
-own bus participation factors for EV load. `calendar_year` is the year whose days of week and holidays are used
-(default 2019, ACORN's calendar); `nothing` uses each weather year's own calendar. `baseline_year` is the baseline
-network's year input (default: its last training year). Returns annual energy (TWh) and peak (MW) by year and
-component, also written to <series_dir>/load_summary.csv.
+# Arguments
+- `temperature`: the path of a temperature file, or a table from [`read_zonal_temperature`](@ref).
+- `years`: the weather years, or `nothing` for every year that the temperatures cover in full.
+- `series_dir`: the folder for the series, `load_<component>_<year>.csv`.
+- `config_dir`: the folder for the bus tables, `load_<component>_config.csv`. By default none are written.
+- `baseline`: a [`BaselineModel`](@ref).
+- `sectors`: the [`SectorModel`](@ref)s to use, with the keys `"resstock"` and `"comstock"`.
+- `sector_levels`: with the same keys, each sector's level in each zone, such as `NYLoadModel.statewide(1)` for full
+  adoption. Every sector needs one.
+- `ev`: an [`EVModel`](@ref). Its series is written for the model's fleet. There is no bus table for it.
+- `calendar_year`: the year whose days of the week and holidays are used. `nothing` takes each weather year's own.
+- `baseline_year`: the year that sets the baseline's level of demand, by default the last training year.
+- `var`: the temperature column's name in a file with one row per zone and hour.
+- `verbose`: print a line for each year.
+
+# Returns
+A table with `year`, `component`, `twh` (annual energy) and `peak_mw` (highest hour of New York's sum). It is also
+written to `load_summary.csv` in `series_dir`.
+
+# Example
+```julia
+baseline = NYLoadModel.load_model("data/baseline.network.json")
+homes = NYLoadModel.load_model("data/resstock_up01.network.json")
+NYLoadModel.build("data/zonal_T2C_historical_1980_2019.csv", [1994], "data/series"; config_dir="data/load_config",
+                  baseline, sectors=Dict("resstock" => homes),
+                  sector_levels=Dict("resstock" => NYLoadModel.statewide(1)), ev=NYLoadModel.EVModel())
+```
 """
 function build(temperature, years, series_dir::AbstractString; config_dir=nothing, baseline=nothing,
                sectors=Dict{String, SectorModel}(), sector_levels=Dict{String, Any}(), ev=nothing,

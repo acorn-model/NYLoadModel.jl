@@ -23,7 +23,20 @@ const TARGET_MONTHS = Dict("resstock" => nothing, "comstock" => (1, 2, 12))   # 
 
 package_table(name) = CSV.read(joinpath(DATA_DIR, name), DataFrame; stringtype=String)
 
-"""zone, bus_id, participation_factor (sums to 1 in each zone), sorted by zone and bus."""
+"""
+    baseline_participation() -> DataFrame
+
+Give each bus's share of its zone's baseline load, from the loads in a 2019 network model of the Northeast.
+
+# Returns
+A table with `zone`, `bus_id` (ACORN's bus numbers) and `participation_factor`. The factors of a zone sum to 1.
+
+# Example
+```julia
+buses = NYLoadModel.baseline_participation()
+sum(buses.participation_factor[buses.zone .== "J"])     # 1.0
+```
+"""
 function baseline_participation()
     n = package_table("npcc_new.csv")
     load = Float64.(n.sumLoadP0)
@@ -35,14 +48,14 @@ function baseline_participation()
     return sort!(out[out.participation_factor .> 0, :], ["zone", "bus_id"])
 end
 
-"""county, bus_id, zone, weight (the county's share going to the bus; sums to 1 for each county)."""
+"""county, `bus_id`, zone, weight (the county's share going to the bus; sums to 1 for each county)."""
 county_buses() = package_table("county_buses.csv")
 
 """
     shipped_county_increase(stock, upgrade=nothing)
 
 The shipped county table for an upgrade or, for several upgrades (`upgrade_list`), the sum of their tables. Columns:
-county, annual_mwh, heating_mwh, winter_mwh.
+county, `annual_mwh`, `heating_mwh`, `winter_mwh`.
 """
 function shipped_county_increase(stock::AbstractString, upgrade=nothing)
     upgrades = upgrade_list(stock, upgrade)
@@ -62,9 +75,8 @@ end
 """
     update_county_table(path, stock, upgrade, t)
 
-Replace the rows of `stock` and `upgrade` in the county table at `path` with `t` (from `county_increase`), written
-with one decimal as python/scripts/make_county_increase.py (tag python-final) wrote them; the other rows are left
-as they are.
+Replace the rows of `stock` and `upgrade` in the county table at `path` with `t` (from `county_increase`), written with
+one decimal. The other rows are left as they are.
 """
 function update_county_table(path, stock::AbstractString, upgrade::Integer, t::AbstractDataFrame)
     header = "stock,upgrade,county,annual_mwh,heating_mwh,winter_mwh"
@@ -80,7 +92,7 @@ end
 
 target_months(stock) = TARGET_MONTHS[stock]
 
-"""zone, bus_id, mwh: the upgrade's added electricity over the target period, by bus."""
+"""zone, `bus_id`, mwh: the upgrade's added electricity over the target period, by bus."""
 function bus_target(stock::AbstractString, upgrade=nothing)
     t = shipped_county_increase(stock, upgrade)
     target = Dict(zip(t.county, Float64.(coalesce.(t[!, TARGET_COLUMN[stock]], NaN))))
@@ -92,9 +104,21 @@ function bus_target(stock::AbstractString, upgrade=nothing)
 end
 
 """
-    zone_target(stock, upgrade=nothing)
+    zone_target(stock, upgrade=nothing) -> Dict{String, Float64}
 
-The upgrade's added electricity over the target period (MWh in 2018) by zone, as a Dict over ZONES.
+Give the electricity that an upgrade adds in each zone at full adoption, in MWh, from NREL's simulations of 2018.
+[`fit_sector`](@ref) scales each zone to it.
+
+# Arguments
+- `stock`, `upgrade`: as for [`sector_participation`](@ref).
+
+For homes it is the whole year. For commercial buildings it is January, February and December, since the savings in
+cooling hide the added heating over a whole year.
+
+# Example
+```julia
+sum(values(NYLoadModel.zone_target("resstock"))) / 1e6     # about 58.4 TWh
+```
 """
 function zone_target(stock::AbstractString, upgrade=nothing)
     b = bus_target(stock, upgrade)
@@ -113,10 +137,23 @@ function zone_shares(stock::AbstractString, upgrade=nothing)
 end
 
 """
-    sector_participation(stock, upgrade=nothing)
+    sector_participation(stock, upgrade=nothing) -> DataFrame
 
-zone, bus_id, participation_factor for the residential (resstock) or commercial (comstock) component: each bus's share
-of its zone's target. Buses whose target is zero or negative are left out.
+Give each bus's share of the load that heat pumps add in its zone, from the electricity that NREL's buildings add in
+each county.
+
+# Arguments
+- `stock`: `"resstock"` for homes or `"comstock"` for commercial buildings.
+- `upgrade`: NREL's upgrade, or several, as a number, a vector or a string such as `"1,8"`. The default is 1 for homes,
+  and 1 and 8 for commercial buildings.
+
+# Returns
+A table with `zone`, `bus_id` and `participation_factor`. The factors of a zone sum to 1.
+
+# Example
+```julia
+NYLoadModel.sector_participation("resstock")
+```
 """
 function sector_participation(stock::AbstractString, upgrade=nothing)
     b = bus_target(stock, upgrade)

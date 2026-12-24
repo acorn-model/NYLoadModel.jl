@@ -15,23 +15,21 @@ saving time PUDL's hours are one hour late: in July 2016 and July 2017 they matc
 in UTC, best when moved one hour earlier, and in January 2017 as they are. `prepare` therefore reads the 2016 and later
 hours as prevailing Eastern time. On the day the clocks go forward, the row for 02:00, which prevailing time does not
 have, is dropped. On the day they go back, the row for 01:00, which prevailing time has twice, is dropped, and the two
-UTC hours it could belong to are interpolated. Read this way, the series matches PJM's own metered load by transmission
-zone (`PJM`, checked inside the lab), apart from May 2018 and OVEC's load from 1 December 2018, when OVEC joined PJM.
-In January to May 2015 the monthly totals are 6% to 21% below the same months of 2014 and 2016, and October 2015 is
-also low, so 2015 should not be used. From 2021, the first year PUDL reads from FERC's XBRL filings, PJM's rows match
-EIA-930's PJM demand best when moved one hour earlier than `prepare` reads them, in November to February and April to
-September of every year from 2021 to 2025. `prepare` does not correct this, so PJM's hours from 2021 are one hour late.
-`prepare` does not apply PUDL's flags for imputation (below) to PJM's rows, as when PJM's network was trained.
+UTC hours it could belong to are interpolated. In January to May 2015 the monthly totals are 6% to 21% below the same
+months of 2014 and 2016, and October 2015 is also low, so 2015 should not be used. From 2021, the first year PUDL reads
+from FERC's XBRL filings, PJM's rows match EIA-930's PJM demand best when moved one hour earlier than `prepare` reads
+them, in November to February and April to September of every year from 2021 to 2025. `prepare` does not correct this,
+so PJM's hours from 2021 are one hour late. `prepare` does not apply PUDL's flags for imputation (below) to PJM's rows,
+as when PJM's network was trained.
 
-ISO-NE. ISO-NE's hours are in prevailing Eastern time in every year, 2006 to 2025: on weekdays in the three weeks
-before and after each clock change, the load rises fastest in the row for the same clock hour on both sides of the
-change. That row is 06:00 through 2020 and 07:00 from 2021. Through 2020 each row's time is the start of its hour: in
-every year from 2006 to 2019, PUDL's hours match the sum of ISO-NE's eight load zones from ISO-NE's own hourly data
-best when moved one hour earlier in the months of daylight saving time and as they are in the other months. From July
-2015 to 2020 they match EIA-930's ISO-NE demand in the same way. On the day the clocks go forward, the row for 01:00
-(hour ending 2) holds no hour of its own (a filler row): it is the mean of the rows on either side of it, or 0 in 2007
-and 2017. `prepare` drops it and reads the row for 02:00 as the hour from 01:00 EST. On the day the clocks go back,
-the row for 01:00 is dropped, and the two UTC hours it could belong to are interpolated.
+ISO-NE. ISO-NE's hours are in prevailing Eastern time in every year, 2006 to 2025: on weekdays in the three weeks before
+and after each clock change, the load rises fastest in the row for the same clock hour on both sides of the change. That
+row is 06:00 through 2020 and 07:00 from 2021. Through 2020 each row's time is the start of its hour: from July 2015 to
+2020, PUDL's hours match EIA-930's ISO-NE demand best when moved one hour earlier in the months of daylight saving time
+and as they are in the other months. On the day the clocks go forward, the row for 01:00 (hour ending 2) holds no hour
+of its own (a filler row): it is the mean of the rows on either side of it, or 0 in 2007 and 2017. `prepare` drops it
+and reads the row for 02:00 as the hour from 01:00 EST. On the day the clocks go back, the row for 01:00 is dropped, and
+the two UTC hours it could belong to are interpolated.
 
 From 2021, the first year PUDL reads from FERC's XBRL filings, the load rises fastest in the row for 07:00, one row
 later than before, and each row's time is the end of its hour. PUDL's hours then match EIA-930's ISO-NE demand best
@@ -42,9 +40,7 @@ is then the one for 02:00, which `prepare` drops, as for PJM.
 Rows that PUDL flags for imputation (a value in `demand_imputed_pudl_mwh_imputation_code`, set where the reported value
 is missing or anomalous) are read as missing for ISO-NE. From 2006 to 2025 these are four rows that `prepare` drops
 anyway on the days the clocks change; the row for 02:00 on 6 November 2016, about 1.5 times the load of the hours around
-it; and, on 15 January 2023, one of three hours in a row with the same value. Read this way, the series has an hourly
-correlation of at least 0.9997 with the sum of ISO-NE's eight load zones in every year from 2006 to 2019, and its annual
-energy is 1.4% to 1.7% higher.
+it; and, on 15 January 2023, one of three hours in a row with the same value.
 """
 module FERC714
 

@@ -42,18 +42,30 @@ const EV_DAY_TYPES = ("weekday", "weekend")
 const EV_LOCAL_OFFSET = Hour(-5)     # New York standard time, at which the profiles' local hours are taken
 const EV_PROFILE_COLUMNS = ["datetime", "load_kW", "load_type", "is_week_day", "fleet_size", "mean_dvmt", "temp_c"]
 
-"""The name of EVI-Pro Lite's profile file for a fleet, mean daily miles and temperature, as acorn-julia saved them:
+"""The name of EVI-Pro Lite's profile file for a fleet, mean daily miles and temperature:
 `<fleet_size>_<mean_dvmt>_<temp_c>_.csv`."""
 ev_profile_name(fleet_size, mean_dvmt, temp_c) = "$(fleet_size)_$(mean_dvmt)_$(round(Int, temp_c))_.csv"
 
 """
-    read_ev_profiles(dir; fleet_size=100_000, mean_dvmt=25, temperatures=EV_TEMPERATURES)
+    read_ev_profiles(dir; fleet_size=100_000, mean_dvmt=25, temperatures=[-20, -10, 0, 10, 20, 30, 40]) -> DataFrame
 
-The hourly charging profile from EVI-Pro Lite's files in `dir` (`ev_profile_name`): a table with columns `hour`
-(0-23, local time), `day_type` ("weekday" or "weekend"), `temp_c` and `load_kw` (kW for the whole fleet). Each hour's
-load is the sum over charging types at each 15-minute step, averaged over the hour's four steps. Each file must have
-the fleet, miles and temperature of its name, and every charging type must have the same 96 steps of one day for
-both day types.
+Read EVI-Pro Lite's charging profiles and average them to hours.
+
+# Arguments
+- `dir`: the folder with one file per temperature, named `<fleet_size>_<mean_dvmt>_<temperature>_.csv`.
+- `fleet_size`: the number of vehicles in the files' names.
+- `mean_dvmt`: the mean daily miles of a vehicle in the files' names.
+- `temperatures`: the temperatures to read, in °C.
+
+# Returns
+A table with `hour` (0 to 23), `day_type`, `temp_c` and `load_kw` (the whole fleet's load, summed over the types of
+charging), for [`ev_curves`](@ref).
+
+# Example
+```julia
+profiles = NYLoadModel.read_ev_profiles("data/evi_pro_lite"; mean_dvmt=35)
+curves = NYLoadModel.ev_curves(profiles)
+```
 """
 function read_ev_profiles(dir::AbstractString; fleet_size::Integer=EV_PROFILE_FLEET,
                           mean_dvmt::Integer=EV_PROFILE_DVMT, temperatures=EV_TEMPERATURES)
@@ -103,16 +115,35 @@ function write_ev_profiles(path::AbstractString, table::AbstractDataFrame)
     return path
 end
 
-"""The packaged zonal fleet, `src/data/ev_fleet.csv`, as a Dict from zone to vehicles."""
+"""
+    ev_fleet() -> Dict{String, Float64}
+
+Give the package's fleet: the number of light-duty vehicles in each zone, 3,000,000 in all.
+
+# Example
+```julia
+NYLoadModel.ev_fleet()["J"]     # the vehicles in New York City
+```
+"""
 function ev_fleet()
     t = CSV.read(joinpath(DATA_DIR, "ev_fleet.csv"), DataFrame; types=Dict(:zone => String))
     return Dict(zip(t.zone, Float64.(t.vehicles)))
 end
 
 """
-    scale_fleet(fleet, vehicles)
+    scale_fleet(fleet, vehicles) -> Dict{String, Float64}
 
-`fleet` (a Dict from zone to vehicles) rescaled to `vehicles` in all, keeping each zone's share.
+Change the total number of vehicles and keep each zone's share.
+
+# Arguments
+- `fleet`: a `Dict` from zone to vehicles, such as [`ev_fleet`](@ref)'s.
+- `vehicles`: the new total.
+
+# Example
+```julia
+fleet = NYLoadModel.scale_fleet(NYLoadModel.ev_fleet(), 1_000_000)
+sum(values(fleet))     # one million
+```
 """
 function scale_fleet(fleet::AbstractDict, vehicles::Real)
     total = sum(values(fleet))
@@ -159,10 +190,21 @@ struct EVCurves
 end
 
 """
-    ev_curves(table=ev_profiles(); fleet_size=100_000)
+    ev_curves(table=ev_profiles(); fleet_size=100_000) -> EVCurves
 
-The 48 curves from an hourly profile with columns `hour`, `day_type`, `temp_c` and `load_kw` (`read_ev_profiles`, or
-the packaged table), for a profile of `fleet_size` vehicles. Every hour and day type needs the same temperatures.
+Make the charging curves: for each hour and type of day, the load of 100,000 vehicles as a smooth function of
+temperature.
+
+# Arguments
+- `table`: a table with the columns `hour` (0 to 23), `day_type` (`"weekday"` or `"weekend"`), `temp_c` (°C) and
+  `load_kw`, such as [`read_ev_profiles`](@ref)'s. By default, the package's profiles for 25 miles a day.
+- `fleet_size`: the number of vehicles that `load_kw` stands for.
+
+# Example
+```julia
+curves = NYLoadModel.ev_curves()
+NYLoadModel.ev_curve(curves, 18, true, 0.0)     # kW of 100,000 vehicles at 18:00 on a weekday at 0 °C
+```
 """
 function ev_curves(table::AbstractDataFrame=ev_profiles(); fleet_size::Real=EV_PROFILE_FLEET)
     temps = sort(unique(Float64.(table.temp_c)))
@@ -187,11 +229,23 @@ const EV_BASES = (:trailing24, :hourly, :local_day)
 const EV_EXTRAPOLATIONS = (:linear, :clamp)
 
 """
-    ev_curve(c, hour, weekday, temp; extrapolation=:linear)
+    ev_curve(c, hour, weekday, temp; extrapolation=:linear) -> Float64
 
-kW per 100,000 vehicles at local hour `hour` (0-23) on a weekday (`weekday` true) or weekend day, at temperature
-`temp` (°C): the spline between the first and last temperatures. Outside them, with `extrapolation=:linear`, the line
-through the two end points on that side; with `:clamp`, the value at the nearer end.
+Give the charging load of 100,000 vehicles, in kW.
+
+# Arguments
+- `c`: the curves, from [`ev_curves`](@ref).
+- `hour`: the hour of the day in Eastern Standard Time, 0 to 23.
+- `weekday`: `true` for a weekday, `false` for a weekend day.
+- `temp`: the temperature in °C.
+- `extrapolation`: beyond the profiles' temperatures (-20 to 40 °C), `:linear` continues each curve in a straight line,
+  and `:clamp` holds its end value.
+
+# Example
+```julia
+curves = NYLoadModel.ev_curves()
+NYLoadModel.ev_curve(curves, 18, true, -10.0) > NYLoadModel.ev_curve(curves, 18, true, 20.0)     # true
+```
 """
 function ev_curve(c::EVCurves, hour::Integer, weekday::Bool, temp::Real; extrapolation::Symbol=:linear)
     extrapolation in EV_EXTRAPOLATIONS || throw(ArgumentError("extrapolation is :linear or :clamp"))
@@ -209,10 +263,20 @@ end
 """
     EVModel(curves=ev_curves(), fleet=ev_fleet(); basis=:trailing24, extrapolation=:linear)
 
-The EV component for `build`: the charging curves, the vehicles in each zone (a Dict from zone to vehicles), the
-temperature at which each hour's curve is evaluated (`:trailing24`, the mean of the hour and the 23 before it;
-`:hourly`, the hour's own; or `:local_day`, the mean of its local standard-time day) and how the curves continue
-beyond their temperatures (`:linear` or `:clamp`, `ev_curve`).
+The model of electric vehicle charging, for [`predict`](@ref) and [`build`](@ref).
+
+# Arguments
+- `curves`: the charging curves, from [`ev_curves`](@ref).
+- `fleet`: a `Dict` from zone to number of vehicles. The default has 3,000,000 vehicles in all.
+- `basis`: the temperature that sets each hour's charging: `:trailing24` (the mean of the hour and the 23 before it),
+  `:hourly` (the hour's own) or `:local_day` (the mean of its day in Eastern Standard Time).
+- `extrapolation`: beyond -20 and 40 °C, `:linear` or `:clamp`, as in [`ev_curve`](@ref).
+
+# Example
+```julia
+fleet = NYLoadModel.scale_fleet(NYLoadModel.ev_fleet(), 1_000_000)
+cars = NYLoadModel.EVModel(NYLoadModel.ev_curves(), fleet)
+```
 """
 struct EVModel
     curves::EVCurves
@@ -297,10 +361,8 @@ end
 """
     predict(m::EVModel, temp; times=nothing, calendar_year=nothing)
 
-Hourly EV charging load (MW) by zone for the UTC hours `times` (default: every hour of `temp`), after a `time`
-column: each zone's curve at its temperature (by `m.basis`: the trailing 24-hour mean, the hour's own or the local
-day's mean), times its fleet over 100,000 and divided by 1,000. Pass the whole temperature record, so that the means
-at the start and end of a year have all their hours.
+The charging load: each zone's curve at its temperature (`m.basis`), times its fleet over 100,000 and divided by
+1,000. Days of the week and hours are in Eastern Standard Time.
 """
 function predict(m::EVModel, temp::AbstractDataFrame; times=nothing, calendar_year=nothing)
     times = times === nothing ? collect(temp.time) : collect(times)

@@ -1,4 +1,4 @@
-# Splitting PJM's total load between GenX's PJM_East and PJM_Rest by PJM_East's share of the total.
+# Splitting PJM's total load between PJM_East and PJM_Rest by PJM_East's share of the total.
 #
 # PJM's network predicts PJM's total (regions.jl). EIA-930's subregion files give PJM's load by transmission zone from
 # 18 September 2018 (eia930.jl), from which PJM_East's share of the total, East / (East + Rest), is modeled as
@@ -26,7 +26,7 @@ const SHARE_REGIONS = ("PJM_East", "PJM_Rest")
 const SHARE_TERMS = ("none", "season", "cooling")
 const COOLING_BASE = 18.0
 
-"""PJM_East's share of PJM's load by calendar cell and year, and optionally by temperature (see above)."""
+"""`PJM_East`'s share of PJM's load by calendar cell and year, and optionally by temperature (see above)."""
 struct ShareModel
     cells::Array{Float64, 3}         # month × hour (0-23, as 1-24) × day type, in the reference year
     levels::Dict{Int, Float64}       # each fitted year's level, relative to the reference (first) year
@@ -55,9 +55,9 @@ end
 """
     east_share(load)
 
-PJM_East's and PJM_Rest's load and PJM_East's share of their total, in the hours where every one of their transmission
-zones has load: `time`, `PJM_East`, `PJM_Rest`, `total` and `share`. `load` is a table of transmission zones, such as
-`EIA930.prepare`'s.
+`PJM_East`'s and `PJM_Rest`'s load and `PJM_East`'s share of their total, in the hours where every one of their
+transmission zones has load: `time`, `PJM_East`, `PJM_Rest`, `total` and `share`. `load` is a table of transmission
+zones, such as `EIA930.prepare`'s.
 """
 function east_share(load::AbstractDataFrame)
     east = region_load(load, "PJM_East").PJM_East
@@ -72,7 +72,7 @@ end
     temperature_variables(zone_temp, term, cooling_base)
 
 The UTC times of `zone_temp` and a matrix of the temperature variables of `term` at them, one column per variable:
-ΔT, PJM_East's temperature minus PJM_Rest's, for "season"; PJM_East's and PJM_Rest's cooling degrees above
+ΔT, `PJM_East`'s temperature minus `PJM_Rest`'s, for "season"; `PJM_East`'s and `PJM_Rest`'s cooling degrees above
 `cooling_base` (°C) for "cooling".
 """
 function temperature_variables(zone_temp::AbstractDataFrame, term::AbstractString, cooling_base::Real)
@@ -122,14 +122,28 @@ function term_regressors(term::AbstractString, anom::AbstractMatrix, times::Abst
 end
 
 """
-    fit_share(load; zone_temp=nothing, term="cooling", cooling_base=COOLING_BASE,
-              year=maximum(REGIONS["PJM"].years), timezone=NY_TZ, holidays="US")
+    fit_share(load; zone_temp=nothing, term="cooling", cooling_base=18.0, year=2019, timezone="America/New_York",
+              holidays="US") -> ShareModel
 
-Fit PJM_East's share of PJM's load (see the top of this file) on the hours of `load` (a table of transmission zones,
-such as `EIA930.prepare`'s; pass only the hours to fit on) in which both regions have load. `year` is the year whose
-level the split uses; it must be one of the years fitted. With `zone_temp` (zone temperatures from
-`neighbor-temperature`), the share also has the temperature term `term` ("cooling", with cooling degrees above
-`cooling_base` °C, or "season"), fitted on the hours that have temperature too.
+Fit `PJM_East`'s share of PJM's load. The share has a value for each month, hour and type of day (weekday, Saturday, or
+Sunday and holiday), a level for each year, and a part that depends on temperature.
+
+# Arguments
+- `load`: PJM's hourly load by transmission zone in MW, from [`read_load`](@ref). Only hours with every zone count, and
+  every month, hour and type of day must occur.
+- `zone_temp`: temperatures of the neighbors' zones. Without them, the share doesn't depend on temperature.
+- `term`: how temperature enters. `"cooling"` uses each region's degrees above `cooling_base`. `"season"` uses the
+  difference between the two regions' temperatures, by season.
+- `cooling_base`: in °C.
+- `year`: the year whose level the share uses. It must be in `load`.
+- `timezone`, `holidays`: where the hour, the type of day and the holidays are taken.
+
+# Example
+```julia
+load = NYLoadModel.read_load("data/eia930/pjm_zones.parquet")
+zones = NYLoadModel.read_zone_temperatures("data/T2_zones_historical_1980_2019.parquet")
+share = NYLoadModel.fit_share(load; zone_temp=zones)
+```
 """
 function fit_share(load::AbstractDataFrame; zone_temp=nothing, term::AbstractString="cooling",
                    cooling_base::Real=COOLING_BASE, year::Integer=maximum(REGIONS["PJM"].years),
@@ -190,7 +204,7 @@ end
 """
     predict_share(m, times; zone_temp=nothing, calendar_year=nothing, year=m.year)
 
-PJM_East's share at the UTC hours `times`, at the level of `year`. With `calendar_year`, the calendar cells come from
+`PJM_East`'s share at the UTC hours `times`, at the level of `year`. With `calendar_year`, the calendar cells come from
 the same positions in that year (`same_position`, as the series do), and `times` must be one standard year. A model
 with a temperature term needs `zone_temp`, whose temperatures at `times` it uses.
 """
@@ -210,10 +224,27 @@ function predict_share(m::ShareModel, times::AbstractVector{DateTime}; zone_temp
 end
 
 """
-    split_pjm(total, m; zone_temp=nothing, calendar_year=nothing)
+    split_pjm(total, m; zone_temp=nothing, calendar_year=nothing) -> DataFrame
 
-PJM_East's and PJM_Rest's load from PJM's total: `total` has `time` and a `PJM` column (MW); returns `time`,
-`PJM_East` (the total times `predict_share`) and `PJM_Rest` (the rest).
+Split PJM's load into `PJM_East` and `PJM_Rest`.
+
+# Arguments
+- `total`: a table with `time` (UTC) and `PJM`, in MW, from [`region_series`](@ref).
+- `m`: `PJM_East`'s share, from [`load_share`](@ref) or [`fit_share`](@ref).
+- `zone_temp`: temperatures of the neighbors' zones. Needed if the share depends on temperature, as the published ones
+  do.
+- `calendar_year`: the year whose days of the week and holidays are used. Give the same one as for `total`.
+
+# Returns
+A table with `time`, `PJM_East` and `PJM_Rest`, in MW. The two add up to `total`.
+
+# Example
+```julia
+zones = NYLoadModel.read_zone_temperatures("data/T2_zones_historical_1980_2019.parquet")
+total = NYLoadModel.region_series([NYLoadModel.load_model("data/PJM.network.json")], zones, 1994)
+share = NYLoadModel.load_share("data/pjm_share.json")
+NYLoadModel.split_pjm(total, share; zone_temp=zones, calendar_year=2019)
+```
 """
 function split_pjm(total::AbstractDataFrame, m::ShareModel; zone_temp=nothing, calendar_year=nothing)
     s = predict_share(m, total.time; zone_temp, calendar_year)
@@ -221,7 +252,21 @@ function split_pjm(total::AbstractDataFrame, m::ShareModel; zone_temp=nothing, c
     return DataFrame("time" => total.time, "PJM_East" => east, "PJM_Rest" => total.PJM .- east)
 end
 
-"""Write a share model to `path` (JSON), with the date and the Julia version."""
+"""
+    save_share(path, m) -> String
+
+Write `PJM_East`'s share to a JSON file, for [`load_share`](@ref). Returns `path`.
+
+# Arguments
+- `path`: the file to write.
+- `m`: the share, from [`fit_share`](@ref).
+
+# Example
+```julia
+share = NYLoadModel.load_share("data/pjm_share.json")
+NYLoadModel.save_share("models/copy_of_share.json", share)
+```
+"""
 function save_share(path::AbstractString, m::ShareModel)
     d = Dict("kind" => "pjm_share", "cells" => [[collect(m.cells[a, :, c]) for a in 1:12] for c in 1:3],
              "levels" => Dict(string(k) => v for (k, v) in m.levels), "year" => m.year, "timezone" => m.timezone,
@@ -235,7 +280,17 @@ function save_share(path::AbstractString, m::ShareModel)
     return path
 end
 
-"""Read a share model written by `save_share`."""
+"""
+    load_share(path) -> ShareModel
+
+Read `PJM_East`'s share of PJM's load from a JSON file, such as a release's `pjm_share.json`.
+
+# Example
+```julia
+share = NYLoadModel.load_share("data/pjm_share.json")
+share.year     # 2019, the year whose level of the share is used
+```
+"""
 function load_share(path::AbstractString)
     d = JSON.parsefile(path)
     get(d, "kind", nothing) == "pjm_share" || throw(ArgumentError("$path is not a PJM share model"))

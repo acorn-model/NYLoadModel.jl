@@ -93,10 +93,24 @@ function download_first(urls_and_dests; verbose=true)
 end
 
 """
-    download_aggregates(stock, upgrade, cache_dir; building_types=nothing, verbose=true)
+    download_aggregates(stock, upgrade, cache_dir; building_types=nothing, verbose=true) -> Vector{String}
 
-Download the NYISO aggregates of one upgrade to <cache_dir>/<stock>/upgrade=<n>/, skipping complete files. Given a
-vector of upgrades, download each and return all the paths.
+Download NREL's simulated load for the NYISO region, one file per type of building. A complete file that is already
+there is not downloaded again.
+
+# Arguments
+- `stock`: `"resstock"` or `"comstock"`.
+- `upgrade`: the number of NREL's upgrade, or a vector of several.
+- `cache_dir`: the folder. The files go to `<stock>/upgrade=<n>/` in it.
+- `building_types`: NREL's names of the types to download, by default all.
+
+# Returns
+The files' paths, for [`read_increase`](@ref).
+
+# Example
+```julia
+files = NYLoadModel.download_aggregates("resstock", 1, "data/nrel")
+```
 """
 download_aggregates(stock, upgrades::AbstractVector, cache_dir; kw...) =
     reduce(vcat, [download_aggregates(stock, u, cache_dir; kw...) for u in upgrades])
@@ -121,7 +135,7 @@ annual_names(upgrade) = upgrade == 0 ? ["NY_baseline_metadata_and_annual_results
 """
     download_annual(stock, upgrade, cache_dir; verbose=true)
 
-Download New York's per-building annual results for one upgrade (0: baseline) to <cache_dir>/<stock>/annual/.
+Download New York's per-building annual results for one upgrade (0: baseline) to `<cache_dir>/<stock>/annual/`.
 ResStock's files hold annual totals; ComStock's also hold monthly electricity consumption.
 """
 function download_annual(stock, upgrade, cache_dir; verbose=true)
@@ -140,9 +154,9 @@ values_or_nan(col) = [ismissing(x) ? NaN : Float64(x) for x in col]
     county_increase(stock, upgrade_file; baseline_file=nothing)
 
 Electricity an upgrade adds in each New York county (NYISO region) at full adoption, summed over NREL's sample
-buildings with their weights. Columns: county, then MWh in 2018: annual_mwh (all end uses), heating_mwh (the heating
-end uses), winter_mwh (all end uses, January, February and December; ComStock only, from the upgrade's and the
-baseline's monthly consumption, so `baseline_file` is needed, matched building by building on bldg_id). Counties are
+buildings with their weights. Columns: county, then MWh in 2018: `annual_mwh` (all end uses), `heating_mwh` (the heating
+end uses), `winter_mwh` (all end uses, January, February and December; ComStock only, from the upgrade's and the
+baseline's monthly consumption, so `baseline_file` is needed, matched building by building on `bldg_id`). Counties are
 named as in the Census county files (without " County"), and sorted.
 """
 function county_increase(stock::AbstractString, upgrade_file::AbstractString; baseline_file=nothing)
@@ -182,11 +196,23 @@ function county_increase(stock::AbstractString, upgrade_file::AbstractString; ba
 end
 
 """
-    read_increase(paths)
+    read_increase(paths) -> DataFrame
 
-Hourly electricity increase (MW, positive = more load) summed over the given aggregate files, in UTC hours: a table
-with `time` and `increase_MW`. Each 15-minute step ending at t (local standard time) belongs to the hour starting at
-the floor of t - 15 min. Hours that do not have all four steps in every file (at the ends of the year) are dropped.
+Read the electricity that an upgrade adds in the NYISO region, hour by hour, from NREL's files.
+
+# Arguments
+- `paths`: the files of [`download_aggregates`](@ref). Their loads are summed.
+
+# Returns
+A table with `time` (UTC) and `increase_MW`. A positive value is more load. Hours at the ends of the year that lack a
+15-minute step are left out.
+
+# Example
+```julia
+files = NYLoadModel.download_aggregates("resstock", 1, "data/nrel")
+increase = NYLoadModel.read_increase(files)
+sum(increase.increase_MW) / 1e6     # about 58.4 TWh in 2018
+```
 """
 function read_increase(paths)
     total = nothing
@@ -234,7 +260,15 @@ function target_hours(months=nothing; year::Integer=NREL_YEAR)
     return local_hours .+ STANDARD_OFFSET
 end
 
-"""A trained building network for one sector and its upgrades (`load_model` reads one)."""
+"""
+    SectorModel
+
+A trained network for the load that heat pumps add in homes (`stock` is `"resstock"`) or in commercial buildings
+(`"comstock"`). [`load_model`](@ref) reads one and [`fit_sector`](@ref) trains one.
+
+Its other fields are `upgrade` (NREL's upgrades whose load is summed), `zone_shares` (each zone's share of the added
+load), `zone_scale` (each zone's factor), `ensemble` (the networks) and `info` (hours and totals of the training).
+"""
 struct SectorModel
     stock::String
     upgrade::Vector{Int}              # the upgrades, whose increases are summed
@@ -260,8 +294,7 @@ end
 """
     predict(m::SectorModel, temp; times=nothing, calendar_year=nothing)
 
-Hourly load added at full adoption (MW) by zone, after a `time` column: the zone's scale times the network's output
-for the zone's own temperature.
+The load added at full adoption: each zone's factor times the network's output for the zone's own temperature.
 """
 function predict(m::SectorModel, temp::AbstractDataFrame; times=nothing, calendar_year=nothing)
     out = unscaled(m, temp; times, calendar_year)

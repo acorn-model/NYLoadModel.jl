@@ -18,7 +18,7 @@ const VALIDATION_FRACTION = 0.1
 const TOL = 1e-4
 const EPOCHS_NO_CHANGE = 10
 
-"""Uniform draws within ±sqrt(6 / (fan_in + fan_out)), as scikit-learn initializes the weights and biases of a ReLU
+"""Uniform draws within `±sqrt(6 / (fan_in + fan_out))`, as scikit-learn initializes the weights and biases of a ReLU
 network."""
 glorot_uniform(rng, fan_in, fan_out, dims...) = (2 .* rand(rng, Float64, dims...) .- 1) .* sqrt(6 / (fan_in + fan_out))
 
@@ -35,7 +35,7 @@ function mlp(n_in::Integer, n_out::Integer; hidden=HIDDEN)
 end
 
 """The penalized squared error whose gradient scikit-learn uses: half the squared error summed over outputs and
-averaged over the batch, plus L2_PENALTY / 2 times the sum of squared weights divided by the batch size."""
+averaged over the batch, plus `L2_PENALTY` / 2 times the sum of squared weights divided by the batch size."""
 function penalized_loss(model, ps, st, (x, y))
     p, st = model(x, ps, st)
     n = size(x, 2)
@@ -43,7 +43,7 @@ function penalized_loss(model, ps, st, (x, y))
     return (sum(abs2, p .- y) + L2_PENALTY * penalty) / (2n), st, (;)
 end
 
-"""R² of `p` against `y` (outputs in rows), averaged over outputs, as scikit-learn's r2_score."""
+"""R² of `p` against `y` (outputs in rows), averaged over outputs, as scikit-learn's `r2_score`."""
 function r2(p::AbstractMatrix, y::AbstractMatrix)
     ss_res = vec(sum(abs2, y .- p; dims=2))
     ss_tot = vec(sum(abs2, y .- mean(y; dims=2); dims=2))
@@ -188,10 +188,27 @@ function complete_rows(df::AbstractDataFrame, cols)
 end
 
 """
-    fit_baseline(load, temp; years=nothing, seeds=SEEDS, zones=ZONES, timezone=NY_TZ, holidays="US", verbose=true)
+    fit_baseline(load, temp; years=nothing, seeds=(0, 1, 2), zones=ZONES, timezone="America/New_York", holidays="US",
+                 verbose=true, max_iter=5000) -> BaselineModel
 
-Train the baseline on the hours where both load and temperature exist (and, if given, whose year is in `years`).
-`load` and `temp` are hourly tables in UTC with a `time` column and one column per zone of `zones`.
+Train the baseline network on the hours that have both load and temperature.
+
+# Arguments
+- `load`: hourly load in MW, a table with `time` (UTC) and one column per zone, from [`read_load`](@ref).
+- `temp`: hourly temperature in °C, a table of the same form, from [`read_zonal_temperature`](@ref).
+- `years`: the training years, by default all. The last one sets the level of demand of the predictions.
+- `seeds`: one network is trained from each random seed, and their predictions are averaged.
+- `zones`: the zones to predict.
+- `timezone`, `holidays`: where the day of the week and the holidays are taken. `holidays` is `"US"` or `"ON"`.
+- `verbose`: print the progress.
+- `max_iter`: the most passes over the data. Training usually stops earlier.
+
+# Example
+```julia
+load = NYLoadModel.read_load("data/nyiso/load.parquet")
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+baseline = NYLoadModel.fit_baseline(load, temperature; years=2017:2019, seeds=0:0)     # a small test
+```
 """
 function fit_baseline(load::AbstractDataFrame, temp::AbstractDataFrame; years=nothing, seeds=SEEDS, zones=ZONES,
                       timezone::AbstractString=NY_TZ, holidays::AbstractString="US", verbose::Bool=true,
@@ -210,11 +227,28 @@ function fit_baseline(load::AbstractDataFrame, temp::AbstractDataFrame; years=no
 end
 
 """
-    fit_sector(stock, upgrade, increase, temp, zone_target; target_months=nothing, seeds=SEEDS, verbose=true)
+    fit_sector(stock, upgrade, increase, temp, zone_target; target_months=nothing, seeds=(0, 1, 2), verbose=true,
+               max_iter=5000) -> SectorModel
 
-Train a building model on the hours where the increase (from `read_increase`) and the zonal temperature overlap,
-with each hour's temperature the mean over zones weighted by `zone_target`, then scale each zone so its total over
-the target period of 2018 equals its target (MWh; `zone_target`).
+Train the network of the load that heat pumps add in homes or commercial buildings, then scale each zone to NREL's
+total for it.
+
+# Arguments
+- `stock`: `"resstock"` or `"comstock"`.
+- `upgrade`: NREL's upgrade, or several.
+- `increase`: the added load in the NYISO region, from [`read_increase`](@ref).
+- `temp`: hourly temperature by zone, from [`read_zonal_temperature`](@ref). It must cover 2018.
+- `zone_target`: the energy that the upgrade adds in each zone, in MWh, from [`zone_target`](@ref).
+- `target_months`: the months of 2018 that `zone_target` covers, or `nothing` for all. For commercial buildings, use
+  `(1, 2, 12)`.
+- `seeds`, `verbose`, `max_iter`: as for [`fit_baseline`](@ref).
+
+# Example
+```julia
+increase = NYLoadModel.read_increase(NYLoadModel.download_aggregates("resstock", 1, "data/nrel"))
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+homes = NYLoadModel.fit_sector("resstock", 1, increase, temperature, NYLoadModel.zone_target("resstock"); seeds=0:0)
+```
 """
 function fit_sector(stock::AbstractString, upgrade, increase::AbstractDataFrame, temp::AbstractDataFrame,
                     zone_target::AbstractDict; target_months=nothing, seeds=SEEDS, verbose::Bool=true,

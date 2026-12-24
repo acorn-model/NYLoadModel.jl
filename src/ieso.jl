@@ -2,15 +2,11 @@
 Historical Ontario (IESO) load: download and preparation.
 
 The sources are IESO's public hourly demand reports, one CSV per year:
-- PUB_Demand_<YYYY>.csv (from 1 May 2002): Ontario Demand, which IESO defines as the "loads within Ontario which is
+- `PUB_Demand_<YYYY>.csv` (from 1 May 2002): Ontario Demand, which IESO defines as the "loads within Ontario which is
   supplied from the market plus all line losses incurred on the IESO-controlled grid", and Market Demand, which adds
   exports;
-- PUB_DemandZonal_<YYYY>.csv (from 1 May 2003): demand in IESO's ten zones, with Ontario Demand, the zones' total and
-  that total minus Ontario Demand. The zones do not sum to Ontario Demand (in 2019 the difference averaged 57 MW and
-  ranged from -2,772 to +1,713 MW). In 35 hours, all in 2016, every zone reads 0; `prepare` treats those hours as
-  missing. The zones' levels shift: Ottawa's mean load drops from 1,264 MW in 2012 to 932 MW in 2013 as East's rises,
-  and the two shift again in 2018, likely as load is reassigned between them. Bruce, the zone around the nuclear
-  station, is often slightly negative.
+- `PUB_DemandZonal_<YYYY>.csv` (from 1 May 2003): demand in IESO's ten zones, with Ontario Demand, the zones' total and
+  that total minus Ontario Demand. Hours in which every zone reads 0 are treated as missing.
 Each file has three comment lines starting with a backslash, then one row per date and hour ending (1-24) in Eastern
 Standard Time all year, so every day has 24 rows. Load supplied by generators outside IESO's market is not in either
 report.

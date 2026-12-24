@@ -1,12 +1,22 @@
 # Time conventions and calendar inputs.
 #
-# Times inside the package are `DateTime`s in UTC, one per hour. sienna_ny's series hold one year of 8,760 UTC hours,
+# Times inside the package are `DateTime`s in UTC, one per hour. ACORN's series hold one year of 8,760 UTC hours,
 # starting at 00:00 UTC on 1 January, with 29 February removed, relabeled onto the 2019 calendar (`to_sienna_index`).
 #
 # Day of week and holidays are taken in the region's local time (New York's by default), since load follows local
 # schedules; hour and day of year stay in UTC, as in acorn-julia's load model. The holiday flag uses the US federal
 # calendar for New York and the US neighbors, and Ontario's public holidays for IESO.
 
+"""
+    ZONES
+
+New York's 11 load zones, A to K, in the order of the columns of every New York table.
+
+# Example
+```julia
+NYLoadModel.ZONES[10]     # "J", New York City
+```
+"""
 const ZONES = [string(c) for c in "ABCDEFGHIJK"]
 const NY_TZ = "America/New_York"
 const SIENNA_YEAR = 2019
@@ -75,10 +85,9 @@ const US_FEDERAL = [
     HolidayRule("Christmas Day", y -> nearest_workday(Date(y, 12, 25))),
 ]
 
-# Ontario's public holidays, and the Civic Holiday (first Monday in August), which is not a statutory holiday: Ontario
-# Demand on it averaged 8% below the other Mondays from 20 July to 20 August in 2003-2019, and was lower in 14 of the
-# 17 years. A holiday that falls on a weekend is flagged on the following Monday, the day it is observed; when Christmas
-# is observed on a Monday, Boxing Day is flagged on the Tuesday. Family Day starts in 2008.
+# Ontario's public holidays, and the Civic Holiday (first Monday in August), which is not a statutory holiday. A holiday
+# that falls on a weekend is flagged on the following Monday, the day it is observed; when Christmas is observed on a
+# Monday, Boxing Day is flagged on the Tuesday. Family Day starts in 2008.
 const ONTARIO = [
     HolidayRule("New Year's Day", y -> next_monday(Date(y, 1, 1))),
     HolidayRule("Family Day", y -> nth_weekday(y, 2, 1, Monday, 3), Date(2008, 1, 1)),
@@ -112,7 +121,17 @@ function holiday_dates(holidays::AbstractString, start::Date, stop::Date)
     return sort!(unique!(out))
 end
 
-"""The 8,760 UTC hours of `year` with 29 February removed."""
+"""
+    standard_hours(year) -> Vector{DateTime}
+
+List the 8,760 hours of a year in UTC, without 29 February. These are the hours of every series that the package
+writes.
+
+# Example
+```julia
+length(NYLoadModel.standard_hours(2012))     # 8760
+```
+"""
 function standard_hours(year::Integer)
     t = DateTime(year, 1, 1):Hour(1):DateTime(year, 12, 31, 23)
     return [x for x in t if !(month(x) == 2 && day(x) == 29)]
@@ -121,7 +140,7 @@ end
 """
     to_sienna_index(df)
 
-Relabel one standard year (8,760 rows of UTC hours) onto sienna_ny's 2019 calendar: the result has a `datetime`
+Relabel one standard year (8,760 rows of UTC hours) onto ACORN's 2019 calendar: the result has a `datetime`
 column of 2019's standard hours followed by `df`'s columns other than `time` and `datetime`.
 """
 function to_sienna_index(df::AbstractDataFrame)
@@ -135,8 +154,8 @@ end
     same_position(times, calendar_year)
 
 Map the hours of one standard year onto the same positions in `calendar_year`'s standard year. Used to give a weather
-year the day-of-week and holiday calendar of another year (by default sienna_ny's 2019), so that weekdays line up
-with the timestamps sienna_ny assigns.
+year the day-of-week and holiday calendar of another year (by default ACORN's 2019), so that weekdays line up
+with the timestamps ACORN assigns.
 """
 function same_position(times::AbstractVector{DateTime}, calendar_year::Integer)
     y = year(first(times))

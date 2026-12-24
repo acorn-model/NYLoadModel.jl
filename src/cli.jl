@@ -10,8 +10,23 @@ function years_arg(s::AbstractString)
     return out
 end
 
-"""Hourly load by zone from a .parquet or .csv file. The times (UTC, or with an offset) are the column named `time` or
-else the only column that is not numeric, as in pandas' files, which keep the index's name (such as `utc`)."""
+"""
+    read_load(path) -> DataFrame
+
+Read hourly load from a `.parquet` or `.csv` file, such as those of the `download-` commands.
+
+# Arguments
+- `path`: a file with one column of times and one column per zone, in MW. The times are the column `time`, or else the
+  only column that isn't numeric. Those without an offset are taken as UTC.
+
+# Returns
+A table with `time` (UTC) first, then the zones.
+
+# Example
+```julia
+load = NYLoadModel.read_load("data/nyiso/load.parquet")
+```
+"""
 function read_load(path::AbstractString)
     df = read_table(path)
     tcols = "time" in names(df) ? ["time"] : [c for c in names(df) if !(eltype(df[!, c]) <: Union{Missing, Real})]
@@ -439,7 +454,23 @@ end
 
 thousands(n::Integer) = replace(string(n), r"(?<=\d)(?=(\d{3})+$)" => ",")
 
-"""Run one command from the arguments `args` (as in `ARGS`)."""
+"""
+    run_command(args; testing=false) -> Int
+
+Run a command from Julia, as `julia --project=. -m NYLoadModel <command>` does in the shell.
+
+# Arguments
+- `args`: the command and its options, as a vector of strings (docs/commands.md).
+- `testing`: throw an error for a wrong option instead of leaving Julia.
+
+# Returns
+0 if the command finishes.
+
+# Example
+```julia
+NYLoadModel.run_command(["levels", "--res", "40%", "--com", "25%", "--ev", "60%", "--out", "data/levels.json"])
+```
+"""
 function run_command(args::AbstractVector{<:AbstractString}; testing::Bool=false)
     parsed = parse_args(args, cli_settings(; testing))
     parsed === nothing && return 0                   # --help, when testing

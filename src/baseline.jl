@@ -42,7 +42,15 @@ function baseline_features(temp::AbstractDataFrame; times=nothing, year=:actual,
     return out
 end
 
-"""A trained baseline network for a region's zones (`load_model` reads one)."""
+"""
+    BaselineModel
+
+A trained network for New York's baseline, or for the total load of one neighbor. [`load_model`](@ref) reads one, and
+[`fit_baseline`](@ref) and [`fit_region`](@ref) train one.
+
+Its fields are `zones` (the zones or the region it predicts), `ensemble` (the networks), `train_years`, and `timezone`
+and `holidays` (where the day of the week and the holidays are taken).
+"""
 struct BaselineModel
     zones::Vector{String}
     ensemble::Ensemble
@@ -54,11 +62,38 @@ end
 default_year(m::BaselineModel) = maximum(m.train_years)
 
 """
-    predict(m::BaselineModel, temp; times=nothing, year=nothing, calendar_year=nothing)
+    predict(m, temp; times=nothing, calendar_year=nothing) -> DataFrame
+    predict(m::BaselineModel, temp; times=nothing, year=nothing, calendar_year=nothing) -> DataFrame
 
-Hourly load (MW) by zone for `times` (default: every hour of `temp`), after a `time` column. `year` fixes the year
-input: `nothing` at the last training year, `:actual` at each hour's own year (for testing against observed load), or
-a number.
+Predict hourly load from temperature with any of the models: a [`BaselineModel`](@ref), a [`SectorModel`](@ref) or an
+[`EVModel`](@ref).
+
+# Arguments
+- `m`: the model.
+- `temp`: hourly temperature by zone, in °C, from [`read_zonal_temperature`](@ref). Pass the whole record, so that the
+  first hours have the temperatures of the day before. For a neighbor, it is a table with one column named by the
+  region.
+- `times`: the hours to predict, in UTC. By default, every hour of `temp`.
+- `calendar_year`: take the days of the week and the holidays from this year. `times` must then be the hours of one
+  year from [`standard_hours`](@ref). ACORN's series use 2019. By default, each hour's own date counts.
+- `year`: for a `BaselineModel`, the year that sets the level of demand. By default it is the last training year. A
+  number sets another year, and `:actual` takes each hour's own, for a comparison with observed load.
+
+# Returns
+A table with `time` (UTC) and one column per zone, in MW:
+- for a `BaselineModel`, the load of each zone or of the region;
+- for a `SectorModel`, the load that heat pumps add if every building that can take them has them;
+- for an `EVModel`, the charging of the model's fleet.
+
+It stops with an error if a temperature is missing.
+
+# Example
+```julia
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+baseline = NYLoadModel.load_model("data/baseline.network.json")
+load = NYLoadModel.predict(baseline, temperature; times=NYLoadModel.standard_hours(1994), calendar_year=2019)
+maximum(load.J)     # New York City's highest hour, in MW
+```
 """
 function predict(m::BaselineModel, temp::AbstractDataFrame; times=nothing, year=nothing, calendar_year=nothing)
     y = year === nothing ? default_year(m) : year

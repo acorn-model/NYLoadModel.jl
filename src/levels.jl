@@ -2,22 +2,44 @@
 #
 # A level of 1 means every building in the NYISO region has the upgrade package. The level for a model year is set by
 # the scenario: a faster pace of electrification is a higher level reached by that year. Levels can be one number per
-# sector or one per zone, and `calibrate_levels` derives them from target annual increments (for example the EFS
-# electrification scenarios behind a GenX case, which use 2012 weather, so calibrate in the 2012 weather year).
+# sector or one per zone, and `calibrate_levels` derives them from target annual increments. The EFS electrification
+# scenarios use 2012 weather, so calibrate to them in the 2012 weather year.
 #
 # Levels are a Dict from zone to level; full-adoption load is a table with `time` and one column per zone.
 
-"""The same level in every zone."""
+"""
+    statewide(level, zones=ZONES) -> Dict{String, Float64}
+
+Give every zone the same level, for [`apply_levels`](@ref) and [`build`](@ref).
+
+# Example
+```julia
+NYLoadModel.statewide(0.4)["J"]     # 0.4
+```
+"""
 statewide(level::Real, zones=ZONES) = Dict(z => Float64(level) for z in zones)
 
 zone_columns(df) = [c for c in names(df) if c != "time"]
 
 """
-    calibrate_levels(full_adoption, target_twh)
+    calibrate_levels(full_adoption, target_twh) -> Dict{String, Float64}
 
-Levels that make the annual increment equal the target. `full_adoption` is hourly load at full adoption (MW) by zone,
-for one year of the calibration weather. `target_twh` is a number (statewide TWh: one level for every zone) or a Dict
-of TWh by zone (one level per zone; zones not given keep level 0).
+Find the levels at which a component adds a given energy.
+
+# Arguments
+- `full_adoption`: one year of load at full adoption, in MW, from [`predict`](@ref).
+- `target_twh`: the energy to add in that year, in TWh. A number gives every zone the same level. A `Dict` by zone gives
+  each zone its own, and a zone that is not in it gets 0.
+
+A level can come out above 1, which is more than full adoption.
+
+# Example
+```julia
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+homes = NYLoadModel.load_model("data/resstock_up01.network.json")
+full = NYLoadModel.predict(homes, temperature; times=NYLoadModel.standard_hours(2012), calendar_year=2019)
+NYLoadModel.calibrate_levels(full, 12)["J"]     # the level that adds 12 TWh in the weather of 2012
+```
 """
 function calibrate_levels(full_adoption::AbstractDataFrame, target_twh)
     zones = zone_columns(full_adoption)
@@ -33,7 +55,23 @@ function calibrate_levels(full_adoption::AbstractDataFrame, target_twh)
     return Dict(z => energy[z] > 0 ? target[z] / energy[z] : 0.0 for z in zones)
 end
 
-"""Hourly load (MW) at the given levels (zones without a level get 0)."""
+"""
+    apply_levels(full_adoption, levels) -> DataFrame
+
+Multiply each zone's load by the zone's level.
+
+# Arguments
+- `full_adoption`: a table with `time` and one column per zone, in MW, from [`predict`](@ref).
+- `levels`: each zone's level, a `Dict`. A zone that is not in it gets no load.
+
+# Example
+```julia
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+homes = NYLoadModel.load_model("data/resstock_up01.network.json")
+full = NYLoadModel.predict(homes, temperature; times=NYLoadModel.standard_hours(1994))
+some = NYLoadModel.apply_levels(full, NYLoadModel.statewide(0.4))
+```
+"""
 function apply_levels(full_adoption::AbstractDataFrame, levels::AbstractDict)
     out = copy(full_adoption)
     for z in zone_columns(out)
@@ -43,8 +81,8 @@ function apply_levels(full_adoption::AbstractDataFrame, levels::AbstractDict)
 end
 
 # ACORN's `load_scaling` levels for its four load components, set three ways:
-# - `target_levels`: from a target load series in one weather year, such as a GenX case's demand. The levels make the
-#   annual energy equal the target's, with the electrification split by end use as in an EFS scenario.
+# - `target_levels`: from a target load series in one weather year, such as a planning model's demand. The levels make
+#   the annual energy equal the target's, with the electrification split by end use as in an EFS scenario.
 # - `scenario_levels` with `RelativeToEFS`: a multiple of what an EFS scenario adds by a model year.
 # - `scenario_levels` with `Adoption`: a level given directly.
 # The keys are ACORN's: base (the baseline network at its level of 1), res, com and ev. At a level of 1, res and com
@@ -52,14 +90,32 @@ end
 
 const LEVEL_KEYS = ("base", "res", "com", "ev")
 
-"""A level equal to `factor` times what an EFS scenario adds, from 2018 to its model year, in the component's end
-uses (`EFS_END_USES`), with EFS rescaled as `scenario_levels` describes."""
+"""
+    RelativeToEFS(factor)
+
+A level for [`scenario_levels`](@ref): `factor` times the energy that a scenario of the Electrification Futures Study
+(EFS) adds from 2018 to its model year.
+
+# Example
+```julia
+NYLoadModel.RelativeToEFS(2)     # twice what EFS adds
+```
+"""
 struct RelativeToEFS
     factor::Float64
 end
 
-"""A level given directly: for res and com, a fraction of full adoption (between 0 and 1); for ev, a multiple of the
-fleet the EV series is for (0 or more)."""
+"""
+    Adoption(fraction)
+
+A level for [`scenario_levels`](@ref), given directly. For homes and commercial buildings it is the share of full
+adoption, from 0 to 1. For electric vehicles it is a multiple of the series' fleet, 0 or more.
+
+# Example
+```julia
+NYLoadModel.Adoption(0.4)     # 40% of full adoption
+```
+"""
 struct Adoption
     fraction::Float64
     function Adoption(fraction::Real)
@@ -74,11 +130,29 @@ const CAPPED = ("res", "com")
 
 """
     full_adoption_series(temp, weather_year; baseline=nothing, resstock=nothing, comstock=nothing, ev=nothing,
-                         calendar_year=SIENNA_YEAR)
+                         calendar_year=2019) -> Dict{String, Vector{Float64}}
 
-New York's hourly load (MW, summed over zones) of each component at a level of 1 in one weather year, as a Dict keyed
-by `LEVEL_KEYS`. The models are those `build` takes, predicted on the same calendar; `ev` is an hourly series (a
-vector, or a table whose zone columns are summed), used as given.
+Compute New York's hourly load of each component at a level of 1, for [`scenario_levels`](@ref) and
+[`target_levels`](@ref).
+
+# Arguments
+- `temp`: hourly temperature by zone, from [`read_zonal_temperature`](@ref).
+- `weather_year`: the weather year, 2012 for levels relative to EFS.
+- `baseline`, `resstock`, `comstock`: the networks, from [`load_model`](@ref).
+- `ev`: the charging load, as a vector or as a table with one column per zone, in MW.
+- `calendar_year`: the year whose days of the week and holidays are used.
+
+# Returns
+Each component's load summed over the zones, in MW, with the keys `"base"`, `"res"`, `"com"` and `"ev"`.
+
+# Example
+```julia
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+full = NYLoadModel.full_adoption_series(temperature, 2012;
+                                        baseline=NYLoadModel.load_model("data/baseline.network.json"),
+                                        resstock=NYLoadModel.load_model("data/resstock_up01.network.json"))
+maximum(full["res"])     # the highest hour of the heat pumps' load, in MW
+```
 """
 function full_adoption_series(temp::AbstractDataFrame, weather_year::Integer; baseline=nothing, resstock=nothing,
                               comstock=nothing, ev=nothing, calendar_year=SIENNA_YEAR)
@@ -113,24 +187,40 @@ function capped_level(twh, full_twh; cap::Bool=true)
 end
 
 """
-    target_levels(target, full, growth; fixed_twh=Dict())
+    target_levels(target, full, growth; fixed_twh=Dict()) -> NamedTuple
 
-Levels that make ACORN's New York load add up to the annual energy of `target`, an hourly series (MW) in the same
-weather year as `full` (from `full_adoption_series`, with all four components). `growth` is `efs_growth` for the EFS
-scenario and model year behind the target. EFS's New York load is rescaled so that its model-year total equals the
-target's energy (the factor `scale`). Each electrification component's level is then the rescaled EFS increase in its
-end uses divided by its energy at a level of 1. The res and com levels are at most 1 (`CAPPED`), and their energy
-above full adoption goes to the baseline; the ev level has no upper limit. The baseline's level then makes the total
-equal the target.
+Find the levels that make New York's annual energy equal that of a target load.
 
-`fixed_twh` gives the annual energy (TWh, in `full`'s weather year) of any of res, com and ev, for a target whose load
-in those end uses does not come from EFS. Each such component takes that energy instead of its rescaled EFS increase.
-The factor `scale` is then the target less the fixed energies, divided by EFS's total less the fixed components'
-increases, so the other components keep EFS's split of what remains. A fixed res or com energy above full adoption
-gives a level of 1, with the excess going to the baseline.
+EFS sets how the target's energy is split. First, EFS's total for its model year is scaled to the target's energy. Each
+electrification component then gets the scaled energy that EFS adds in its end uses. The baseline gets the rest. The
+levels of homes and commercial buildings stop at 1, and the energy above goes to the baseline.
 
-Returns `levels` (a Dict keyed by `LEVEL_KEYS`) and `table`: each component's level, energy (TWh) and peak (MW), the
-EFS increase it stands for, and the total against the target.
+# Arguments
+- `target`: New York's hourly load in MW, in the same weather year as `full`.
+- `full`: all four components at a level of 1, from [`full_adoption_series`](@ref).
+- `growth`: what EFS adds, from [`efs_growth`](@ref).
+- `fixed_twh`: the energy in TWh of any of `"res"`, `"com"` and `"ev"`, for a target that doesn't take them from EFS.
+  The others share the rest as in EFS.
+
+# Returns
+- `levels`: a `Dict` with the keys `"base"`, `"res"`, `"com"` and `"ev"`.
+- `table`: each component's level, energy (TWh), peak (MW) and scaled EFS energy.
+- `scale`: the factor on EFS's energy.
+- `excess_twh`: the energy above full adoption, in TWh.
+
+# Example
+```julia
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+hours = NYLoadModel.standard_hours(2012)
+charging = NYLoadModel.predict(NYLoadModel.EVModel(), temperature; times=hours, calendar_year=2019)
+full = NYLoadModel.full_adoption_series(temperature, 2012; ev=charging,
+                                        baseline=NYLoadModel.load_model("data/baseline.network.json"),
+                                        resstock=NYLoadModel.load_model("data/resstock_up01.network.json"),
+                                        comstock=NYLoadModel.load_model("data/comstock_up01_08.network.json"))
+growth = NYLoadModel.efs_growth(NYLoadModel.read_efs("data/efs/efs_high_moderate_ny.csv"), 2040)
+target = 1.3 .* full["base"]     # stands for your own hourly load
+NYLoadModel.target_levels(target, full, growth).levels
+```
 """
 function target_levels(target::AbstractVector, full::AbstractDict, growth;
                        fixed_twh::AbstractDict=Dict{String, Float64}())
@@ -157,21 +247,32 @@ function target_levels(target::AbstractVector, full::AbstractDict, growth;
 end
 
 """
-    scenario_levels(; res, com, ev, base=nothing, full=nothing, growth=nothing, scale=nothing)
+    scenario_levels(; res, com, ev, base=nothing, full=nothing, growth=nothing, scale=nothing) -> NamedTuple
 
-Levels set component by component: each of `res`, `com` and `ev` is an `Adoption` (a fraction of full adoption, or
-for ev a multiple of the EV series' fleet) or a `RelativeToEFS` (a multiple of what EFS adds). `base` is a number, or
-`nothing` for EFS's growth in every other end use, which needs `growth`; with no `growth`, `nothing` means 1.
+Set the level of each component, directly or relative to EFS.
 
-EFS is in 2012 weather and its New York totals are below NYISO's measured load, so EFS's energy is rescaled by
-`scale`: by default the baseline's energy in 2012 weather divided by EFS's 2018 total, which applies EFS's growth from
-2018 in proportion to the baseline. A `RelativeToEFS` level is `factor` times the rescaled increase divided by the
-component's energy at a level of 1. For res and com it is at most 1, with the energy above full adoption going to the
-baseline. The baseline's EFS level is the rescaled EFS total of the model year, less its three electrification
-increases, divided by the baseline's energy. `full` (from `full_adoption_series`, in 2012 weather) is needed for any
-EFS-based level.
+# Arguments
+- `res`, `com`, `ev`: the levels of homes, commercial buildings and electric vehicles, each an [`Adoption`](@ref) or a
+  [`RelativeToEFS`](@ref).
+- `base`: the baseline's level, a number. By default it follows EFS's growth in all other end uses if `growth` is given,
+  and is 1 otherwise.
+- `full`: the components at a level of 1 in the weather of 2012, from [`full_adoption_series`](@ref). Needed for any
+  level relative to EFS.
+- `growth`: what EFS adds, from [`efs_growth`](@ref). Needed for any level relative to EFS.
+- `scale`: a factor on EFS's energy. By default it makes EFS's total for 2018 equal the baseline's energy.
 
-Returns `levels` and, when `full` is given, `table` as in `target_levels`.
+A level relative to EFS stops at 1 for homes and commercial buildings. The energy above goes to the baseline, unless you
+set `base`.
+
+# Returns
+The same as [`target_levels`](@ref). `table` is `nothing` without `full`.
+
+# Example
+```julia
+levels = NYLoadModel.scenario_levels(res=NYLoadModel.Adoption(0.4), com=NYLoadModel.Adoption(0.25),
+                                     ev=NYLoadModel.Adoption(0.6)).levels
+levels["res"]     # 0.4
+```
 """
 function scenario_levels(; res, com, ev, base=nothing, full=nothing, growth=nothing, scale=nothing)
     specs = Dict("res" => res, "com" => com, "ev" => ev)
@@ -224,7 +325,22 @@ function level_table(levels, full, growth, scale; fixed=())
     return t
 end
 
-"""Write levels as ACORN's `load_scaling` (a JSON object with keys base, res, com and ev), rounded to 4 digits."""
+"""
+    write_levels_json(path, levels) -> String
+
+Write levels to a JSON file in the form of ACORN's `load_scaling`, rounded to four digits. Returns `path`.
+
+# Arguments
+- `path`: the file to write.
+- `levels`: a `Dict` with the keys `"base"`, `"res"`, `"com"` and `"ev"`, from [`scenario_levels`](@ref) or
+  [`target_levels`](@ref).
+
+# Example
+```julia
+levels = Dict("base" => 1.0, "res" => 0.4, "com" => 0.25, "ev" => 0.6)
+NYLoadModel.write_levels_json("data/levels.json", levels)
+```
+"""
 function write_levels_json(path::AbstractString, levels::AbstractDict)
     mkpath(dirname(abspath(path)))
     open(path, "w") do f

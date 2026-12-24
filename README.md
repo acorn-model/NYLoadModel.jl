@@ -1,5 +1,8 @@
 # NYLoadModel.jl
 
+[![Documentation, latest version](https://img.shields.io/badge/docs-stable-blue.svg)](https://acorn-model.github.io/NYLoadModel.jl/stable/)
+[![Documentation, main branch](https://img.shields.io/badge/docs-dev-blue.svg)](https://acorn-model.github.io/NYLoadModel.jl/dev/)
+
 NYLoadModel.jl predicts hourly electricity load from air temperature. It covers the 11 load zones of the New York
 Independent System Operator (NYISO) and three neighboring systems: New England (ISO-NE), PJM and Ontario (IESO).
 
@@ -115,6 +118,8 @@ same dataset and hours, whichever dataset that is.
 to ERA5, which the current networks were trained on.
 
 ## Documentation
+
+The [documentation site](https://acorn-model.github.io/NYLoadModel.jl/) holds these pages and the API reference.
 
 - [How the load is modeled](docs/model.md): the four components, the networks and the electrification levels.
 - [Temperatures and networks](docs/temperatures.md): the temperatures the model reads, and the published files.

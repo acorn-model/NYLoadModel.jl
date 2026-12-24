@@ -5,13 +5,28 @@ const ARTIFACTS_TOML = joinpath(dirname(@__DIR__), "Artifacts.toml")
 """
     published_path(name) -> String
 
-Folder of the published artifact `name`, downloading it from NYLoadModel.jl's GitHub release on first use. The names
-are the entries of the package's `Artifacts.toml`: `ny_networks` and `neighbor_networks` (the networks, as
-`load_model` reads them; `neighbor_networks` also holds PJM_East's share, `pjm_share.json`, which `load_share` reads),
-`ny_load_historical` (New York's series for TGW's historical weather years) and `neighbor_load_<experiment>` (the
-neighbors' series for one TGW experiment, for example `neighbor_load_rcp85hotter_2060_2099`, with PJM split between
-PJM_East and PJM_Rest). Each folder's NOTICE.md gives its sources, their terms and the commit and
-settings that produced it.
+Download a set of published files on first use, and return its folder.
+
+The files are those of release `data-2026-12-18`. Their networks were trained on the TGW simulations' temperatures
+without a correction, so use them only with such temperatures. The networks of the newer release
+`inputs-2026-12-22`, trained on ERA5, are not available through this function (docs/temperatures.md).
+
+# Arguments
+- `name`: one of [`published_names`](@ref):
+  - `"ny_networks"`: New York's three networks, for [`load_model`](@ref);
+  - `"neighbor_networks"`: the neighbors' networks, and `pjm_share.json` for [`load_share`](@ref);
+  - `"ny_load_historical"`: New York's series for the weather of 1982 to 2019 in TGW's historical simulation;
+  - `"neighbor_load_<experiment>"`: the neighbors' series for one TGW experiment, such as
+    `"neighbor_load_rcp85hotter_2060_2099"`.
+
+# Returns
+The folder's path. Its `NOTICE.md` gives the sources of the files and their terms.
+
+# Example
+```julia
+folder = NYLoadModel.published_path("ny_networks")
+baseline = NYLoadModel.load_model(joinpath(folder, "baseline.network.json"))
+```
 """
 function published_path(name::AbstractString)
     Artifacts.artifact_meta(name, ARTIFACTS_TOML) === nothing &&
@@ -20,5 +35,14 @@ function published_path(name::AbstractString)
     return @artifact_str(name)
 end
 
-"The names of the published artifacts, sorted."
+"""
+    published_names() -> Vector{String}
+
+List the names that [`published_path`](@ref) takes, sorted.
+
+# Example
+```julia
+"ny_networks" in NYLoadModel.published_names()     # true
+```
+"""
 published_names() = sort!(collect(keys(Artifacts.load_artifacts_toml(ARTIFACTS_TOML))))

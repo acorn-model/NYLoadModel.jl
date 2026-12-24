@@ -3,20 +3,20 @@ PJM's hourly demand by transmission zone from EIA-930's subregion files: downloa
 
 Form EIA-930 (Hourly and Daily Balancing Authority Operations Report) includes, for some balancing authorities, hourly
 demand by subregion. EIA publishes it in half-year files,
-https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_SUBREGION_<year>_<Jan_Jun|Jul_Dec>.csv, the first
+`https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_SUBREGION_<year>_<Jan_Jun|Jul_Dec>.csv`, the first
 of which is July-December 2018 (the address for January-June 2018 returns a web page, not data). EIA's data are in
 the public domain; credit them as "Source: U.S. Energy Information Administration, Form EIA-930".
 
 Each row has a balancing authority, a local date and hour number, a subregion, the demand in MW, and the local and UTC
 times at the end of the hour. `read_file` keeps PJM's rows and reads the UTC time, which is unique in every hour,
 including the hour that local time repeats in November; the hour begins one hour before it. PJM's 20 subregions are
-its transmission zones; SUBREGIONS gives each code the zone's name in neighbor_weights.csv. OVEC, which joined PJM on
+its transmission zones; SUBREGIONS gives each code the zone's name in `neighbor_weights.csv`. OVEC, which joined PJM on
 1 December 2018, has no subregion in the files.
 
-PJM's subregion data begin in earnest on 18 September 2018 (FIRST_HOUR, local midnight). Before it there are only
+PJM's subregion data begin in earnest on 18 September 2018 (`FIRST_HOUR`, local midnight). Before it there are only
 1-8 July 2018 (Eastern time), and those days are not PJM's load: PSEG's 24 values on 2 July repeat those of 1 July,
 and the sum of the 20 subregions peaks around 15:00 UTC, six hours before FERC Form 714's PJM total. From 9 July to
-17 September every subregion is blank. `prepare` drops the hours before FIRST_HOUR.
+17 September every subregion is blank. `prepare` drops the hours before `FIRST_HOUR`.
 """
 module EIA930
 
@@ -124,7 +124,7 @@ end
     prepare(raw_dir, first_year, last_year; max_interp_hours=3)
 
 PJM's hourly load (MW) by transmission zone in UTC, from the half-year files in `raw_dir`: a `time` column (hour
-beginning, from FIRST_HOUR) and the columns ZONES. A load of 0 MW or less is treated as missing, and so are the
+beginning, from `FIRST_HOUR`) and the columns ZONES. A load of 0 MW or less is treated as missing, and so are the
 values `screen` finds implausible. Up to `max_interp_hours` hours of each gap are then filled by linear interpolation
 (the first ones, if the gap is longer); the rest stay missing (NaN).
 """

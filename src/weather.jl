@@ -13,7 +13,7 @@
 # A time series is a DataFrame whose first column, `time`, holds UTC `DateTime`s, one row per hour.
 
 const PREVIOUS_HOURS = 24
-# one temperature for a network of several GenX zones' total load
+# one temperature for a network of several regions' total load
 const POOLED = Dict("PJM" => ["PJM_East", "PJM_Rest"])
 const DATA_DIR = joinpath(@__DIR__, "data")
 
@@ -66,11 +66,29 @@ function utc(s::AbstractString)
 end
 
 """
-    read_zonal_temperature(path; var="T2C", zones=ZONES)
+    read_zonal_temperature(path; var="T2C", zones=ZONES) -> DataFrame
 
-Hourly temperature by zone as a wide frame: a `time` column (UTC) and one column per zone in `zones` (by default
-NYISO's A-K), sorted by time. Reads acorn-julia's long format (columns `zone` or `ZONE`, `time`, and `var`) or a wide
-table (times in a `time` column, or else in the first column, and one column per zone), as .csv or .parquet.
+Read hourly temperature by zone from a `.csv` or `.parquet` file.
+
+# Arguments
+- `path`: the file, in one of two layouts:
+  - one column of times (`time`, or else the first column) and one column per zone;
+  - one row per zone and hour, with the columns `zone`, `time` and `var`.
+- `var`: the temperature column's name in the second layout.
+- `zones`: the zones to read, by default New York's A to K.
+
+Times without an offset are taken as UTC, and times with one, such as `2019-01-01T00:00:00-05:00`, are converted.
+Temperatures are in °C.
+
+# Returns
+A table with `time` (UTC) and one column per zone, sorted by time. Missing temperatures are `NaN`. The function stops
+with an error if a zone is missing.
+
+# Example
+```julia
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+extrema(temperature.J)     # New York City's lowest and highest temperature, in °C
+```
 """
 function read_zonal_temperature(path; var::AbstractString="T2C", zones=ZONES)
     df = read_table(path)
@@ -126,11 +144,26 @@ function nanmean(v)
 end
 
 """
-    fill_gaps(temp; max_interp_hours=6)
+    fill_gaps(temp; max_interp_hours=6) -> DataFrame
 
-Fill missing hours: gaps of up to `max_interp_hours` by linear interpolation; longer ones from the other zones' mean
-plus this zone's mean offset from it in the same calendar month. Meant for station records, which have outages;
-gridded model output such as TGW has no gaps.
+Fill the missing hours of a table of temperatures. Use it for weather stations, which have outages.
+
+Each gap's first `max_interp_hours` hours are interpolated in a straight line. The rest take the other zones' mean
+temperature, plus the zone's usual difference from it in that month.
+
+# Arguments
+- `temp`: a table with `time` (UTC) and one column per zone, in °C. Hours may be missing or `NaN`.
+- `max_interp_hours`: the number of hours of a gap to interpolate.
+
+# Returns
+The table with every hour from the first to the last. A value stays `NaN` if no zone has a temperature in that hour.
+
+# Example
+```julia
+using DataFrames, Dates
+station = DataFrame(time=DateTime(2019):Hour(1):DateTime(2019, 1, 1, 4), J=[1.0, NaN, NaN, 4.0, 5.0])
+NYLoadModel.fill_gaps(station).J     # [1.0, 2.0, 3.0, 4.0, 5.0]
+```
 """
 function fill_gaps(temp::AbstractDataFrame; max_interp_hours::Integer=6)
     times = collect(minimum(temp.time):Hour(1):maximum(temp.time))
@@ -201,12 +234,23 @@ function weighted(temp::AbstractDataFrame, weights::AbstractDict)
 end
 
 """
-    read_neighbor_weights(genx_zone=nothing)
+    read_neighbor_weights(genx_zone=nothing) -> DataFrame
 
-The packaged population weights for the neighbors' zone temperatures (python/scripts/make_neighbor_weights.py, tag
-python-final), for every GenX zone or for one of NENG_Rest, PJM_East, PJM_Rest and IESO. "PJM" gives the rows of
-PJM_East and PJM_Rest with their zone set to PJM, so that `zone_temperature` averages all 20 transmission zones by
-population into one temperature, for the network of PJM's total load.
+Read the table of places and populations that gives each neighboring zone its temperature.
+
+# Arguments
+- `genx_zone`: the rows of one region only: `"NENG_Rest"` (ISO-NE), `"PJM_East"`, `"PJM_Rest"` or `"IESO"`. With
+  `"PJM"`, all of PJM's rows have `PJM` as their zone. By default, the table has every region.
+
+# Returns
+One row per county or place: its zone, its `weight` (population) and its nearest cell (`x`, `y`) in the grid of the TGW
+simulations.
+
+# Example
+```julia
+weights = NYLoadModel.read_neighbor_weights("NENG_Rest")
+unique(weights.zone)     # ISO-NE's eight load zones
+```
 """
 function read_neighbor_weights(genx_zone::Union{Nothing, AbstractString}=nothing)
     w = CSV.read(joinpath(DATA_DIR, "neighbor_weights.csv"), DataFrame; types=Dict(:unit => String))
@@ -224,12 +268,25 @@ end
 cell_name(x, y) = "x$(x)_y$(y)"
 
 """
-    zone_temperature(cells, weights)
+    zone_temperature(cells, weights) -> DataFrame
 
-Each zone's temperature: the mean of the temperatures at the cells of the zone's rows in `weights`, weighted by their
-`weight` column (rows that share a cell add their weights). `cells` has a `time` column and one column per cell,
-named `x<x>_y<y>` (the output of scripts/tgw/extract_tgw_cells.jl); `weights` has columns zone, x, y and weight
-(`read_neighbor_weights`). Returns `time` and one column per zone, in the order the zones first appear in `weights`.
+Average temperatures at grid cells into zones.
+
+# Arguments
+- `cells`: a table with `time` and one column per grid cell, named `x<x>_y<y>`, in °C.
+- `weights`: a table with the columns `zone`, `x`, `y` and `weight`, such as [`read_neighbor_weights`](@ref)'s. A
+  weight is usually a population.
+
+# Returns
+A table with `time` and one column per zone: the weighted mean over the zone's cells, in °C.
+
+# Example
+```julia
+using DataFrames, Dates
+cells = DataFrame("time" => [DateTime(2019)], "x1_y1" => [10.0], "x2_y1" => [20.0])
+weights = DataFrame(zone=["CT", "CT"], x=[1, 2], y=[1, 1], weight=[3, 1])
+NYLoadModel.zone_temperature(cells, weights).CT     # [12.5]
+```
 """
 function zone_temperature(cells::AbstractDataFrame, weights::AbstractDataFrame)
     cellcol = cell_name.(weights.x, weights.y)
@@ -253,8 +310,8 @@ end
 """
     region_temperature(zone_temp, genx_zone)
 
-One temperature for a GenX zone, or for "PJM" (PJM_East and PJM_Rest together), from its zones' temperatures
-(`zone_temperature`'s output for every zone in neighbor_weights.csv): the mean of the zones' temperatures weighted by
+One temperature for a region, or for "PJM" (`PJM_East` and `PJM_Rest` together), from its zones' temperatures
+(`zone_temperature`'s output for every zone in `neighbor_weights.csv`): the mean of the zones' temperatures weighted by
 each zone's total weight in the table. This equals the single column `zone_temperature` gives with
 `read_neighbor_weights(genx_zone)` for "PJM", since both are the population-weighted mean over the same rows.
 Returns a frame with `time` and one column named by the value of `genx_zone` (for example `PJM`).
@@ -271,7 +328,18 @@ function region_temperature(zone_temp::AbstractDataFrame, genx_zone::AbstractStr
     return DataFrame("time" => zone_temp.time, genx_zone => t)
 end
 
-"""Whether `temp` has all 8,760 standard hours of year `y`, with no NaN."""
+"""
+    has_full_year(temp, y) -> Bool
+
+Check that a table of temperatures has every hour of year `y`, without missing values. 29 February doesn't need to be
+there, but must have no missing values if it is.
+
+# Example
+```julia
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+NYLoadModel.has_full_year(temperature, 1980)     # false: the file starts at 01:00
+```
+"""
 function has_full_year(temp::AbstractDataFrame, y::Integer)
     rows = (year.(temp.time) .== y)
     standard = rows .& .!((month.(temp.time) .== 2) .& (day.(temp.time) .== 29))
@@ -279,5 +347,15 @@ function has_full_year(temp::AbstractDataFrame, y::Integer)
     return count(standard) == 8760 && !any(isnan, Matrix{Float64}(temp[rows, zones]))
 end
 
-"""The years of which `temp` has all 8,760 standard hours, with no NaN (`has_full_year`)."""
+"""
+    complete_years(temp) -> Vector{Int}
+
+List the years that a table of temperatures covers in full ([`has_full_year`](@ref)). Only these can be built.
+
+# Example
+```julia
+temperature = NYLoadModel.read_zonal_temperature("data/zonal_T2C_historical_1980_2019.csv")
+extrema(NYLoadModel.complete_years(temperature))     # (1981, 2019)
+```
+"""
 complete_years(temp::AbstractDataFrame) = [y for y in sort(unique(year.(temp.time))) if has_full_year(temp, y)]

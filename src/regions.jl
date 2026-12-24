@@ -1,5 +1,5 @@
 # Load networks for New York's neighbors: ISO-NE, IESO (Ontario) and PJM, one network per region. PJM also has a
-# network for each of GenX's PJM_East and PJM_Rest, trained on EIA-930's subregions (src/eia930.jl); src/pjm_split.jl
+# network for each of PJM_East and PJM_Rest, trained on EIA-930's subregions (src/eia930.jl); src/pjm_split.jl
 # splits the PJM network's total between them instead.
 #
 # A region's network is the baseline network (baseline.jl) with a single zone, the region: it predicts the region's
@@ -11,7 +11,7 @@
 # The series for ACORN hold one standard year (8,760 UTC hours, 29 February removed) relabeled onto the 2019
 # calendar, with day of week and holidays taken from 2019, as `build` writes New York's.
 
-"""How a region's network is trained: `temperature` names its GenX zone for `region_temperature`, `load` the columns
+"""How a region's network is trained: `temperature` names its rows for `region_temperature`, `load` the columns
 of its load file that sum to its total, and `years` its default training years."""
 struct Region
     temperature::String
@@ -41,8 +41,23 @@ function region_spec(region::AbstractString)
     return REGIONS[region]
 end
 
-"""Zone temperatures from `neighbor-temperature` (a table with a `time` column and one column per zone), with the
-times in UTC and sorted."""
+"""
+    read_zone_temperatures(path) -> DataFrame
+
+Read hourly temperatures of the neighbors' zones from a `.parquet` or `.csv` file.
+
+# Arguments
+- `path`: a file with a column `time` and one column per zone, in °C. Times without an offset are taken as UTC. The
+  zones' names are those of [`read_neighbor_weights`](@ref).
+
+# Returns
+The table, sorted by time in UTC.
+
+# Example
+```julia
+zones = NYLoadModel.read_zone_temperatures("data/T2_zones_historical_1980_2019.parquet")
+```
+"""
 function read_zone_temperatures(path::AbstractString)
     df = read_table(path)
     df.time = utc.(df.time)
@@ -64,10 +79,23 @@ function region_load(load::AbstractDataFrame, region::AbstractString)
 end
 
 """
-    region_temperature_of(zone_temp, region)
+    region_temperature_of(zone_temp, region) -> DataFrame
 
-The region's temperature (`region_temperature` of its GenX zone) from the zone temperatures of
-`neighbor-temperature`, as `time` and a column named `region`.
+Average the zones' temperatures into one temperature for a neighbor, weighted by population.
+
+# Arguments
+- `zone_temp`: temperatures of the neighbors' zones, from [`read_zone_temperatures`](@ref).
+- `region`: `"ISONE"`, `"IESO"`, `"PJM"`, `"PJM_East"` or `"PJM_Rest"`.
+
+# Returns
+A table with `time` and one column named by the region, in °C. It is the temperature that [`predict`](@ref) needs for
+the region's network.
+
+# Example
+```julia
+zones = NYLoadModel.read_zone_temperatures("data/T2_zones_historical_1980_2019.parquet")
+NYLoadModel.region_temperature_of(zones, "ISONE")
+```
 """
 function region_temperature_of(zone_temp::AbstractDataFrame, region::AbstractString)
     t = region_temperature(zone_temp, region_spec(region).temperature)
@@ -75,12 +103,26 @@ function region_temperature_of(zone_temp::AbstractDataFrame, region::AbstractStr
 end
 
 """
-    fit_region(load, zone_temp, region; years=nothing, seeds=SEEDS, verbose=true, max_iter=MAX_ITER)
+    fit_region(load, zone_temp, region; years=nothing, seeds=(0, 1, 2), verbose=true, max_iter=5000) -> BaselineModel
 
-Train the network of `region` (a key of `REGIONS`, such as "ISONE", "IESO", "PJM" or "PJM_East") on its total load
-(`region_load`) and its temperature (`region_temperature_of`) in `years` (default: the region's `REGIONS` years).
-`zone_temp` is a table of zone temperatures from `neighbor-temperature`. Returns a `BaselineModel` with one zone, the
-region.
+Train the network of one neighbor on its total load.
+
+# Arguments
+- `load`: hourly load in MW, from [`read_load`](@ref). Its columns must include the region's: `ISONE`, `PJM`, `ON` for
+  Ontario, or the transmission zones of `PJM_East` or `PJM_Rest`.
+- `zone_temp`: temperatures of the neighbors' zones, from [`read_zone_temperatures`](@ref).
+- `region`: `"ISONE"`, `"IESO"`, `"PJM"`, `"PJM_East"` or `"PJM_Rest"`.
+- `years`: the training years, by default the region's own (docs/neighbors.md).
+- `seeds`: one network is trained from each random seed, and their predictions are averaged.
+- `verbose`: print the progress.
+- `max_iter`: the most passes over the data.
+
+# Example
+```julia
+load = NYLoadModel.read_load("data/ferc714/isone.parquet")
+zones = NYLoadModel.read_zone_temperatures("data/T2_zones_historical_1980_2019.parquet")
+isone = NYLoadModel.fit_region(load, zones, "ISONE"; years=2017:2019, seeds=0:0)
+```
 """
 function fit_region(load::AbstractDataFrame, zone_temp::AbstractDataFrame, region::AbstractString; years=nothing,
                     seeds=SEEDS, verbose::Bool=true, max_iter::Integer=MAX_ITER)
@@ -99,11 +141,26 @@ function model_region(m::BaselineModel)
 end
 
 """
-    region_series(models, zone_temp, y; calendar_year=SIENNA_YEAR, year=nothing)
+    region_series(models, zone_temp, y; calendar_year=2019, year=nothing) -> DataFrame
 
-Each region's load (MW) in the standard hours of weather year `y`: `time`, then one column per model in `models`,
-named by its region. `calendar_year` and `year` are as in `build` (`year`: the networks' year input, by default each
-network's last training year).
+Predict the load of one or more neighbors in one weather year.
+
+# Arguments
+- `models`: a vector of the neighbors' networks, from [`load_model`](@ref).
+- `zone_temp`: temperatures of the neighbors' zones, from [`read_zone_temperatures`](@ref).
+- `y`: the weather year.
+- `calendar_year`: the year whose days of the week and holidays are used. `nothing` takes the weather year's own.
+- `year`: the year that sets the level of demand, by default each network's last training year.
+
+# Returns
+A table with `time` (UTC, 8,760 hours) and one column per region, in MW.
+
+# Example
+```julia
+zones = NYLoadModel.read_zone_temperatures("data/T2_zones_historical_1980_2019.parquet")
+pjm = NYLoadModel.load_model("data/PJM.network.json")
+NYLoadModel.region_series([pjm], zones, 1994)
+```
 """
 region_series(models::AbstractVector{BaselineModel}, zone_temp::AbstractDataFrame, y::Integer;
               calendar_year=SIENNA_YEAR, year=nothing) =
@@ -127,14 +184,29 @@ region_temperatures(models, zone_temp::AbstractDataFrame) =
     Dict(r => region_temperature_of(zone_temp, r) for r in model_region.(models))
 
 """
-    write_region_series(models, zone_temp, years, out_dir; calendar_year=SIENNA_YEAR, year=nothing, share=nothing,
-                        verbose=true)
+    write_region_series(models, zone_temp, years, out_dir; calendar_year=2019, year=nothing, share=nothing,
+                        verbose=true) -> DataFrame
 
-Write <out_dir>/neighbor_load_<y>.csv for each weather year `y` in `years` (`nothing`: every year the temperature
-covers completely): a `datetime` column on the 2019 calendar, as in ACORN's load series, then one column per model,
-in MW. With `share` (a `ShareModel`), the PJM network's column is split into PJM_East and PJM_Rest (`split_pjm`, with
-the same calendar). Also writes <out_dir>/neighbor_load_summary.csv with each year's and region's annual energy (TWh)
-and peak (MW), which it returns.
+Write the neighbors' load as ACORN's files, `neighbor_load_<year>.csv`: a `datetime` column with the dates of 2019,
+then one column per region, in MW.
+
+# Arguments
+- `models`, `zone_temp`, `calendar_year`, `year`: as for [`region_series`](@ref).
+- `years`: the weather years, or `nothing` for every year that the temperatures cover in full.
+- `out_dir`: the folder.
+- `share`: `PJM_East`'s share, from [`load_share`](@ref). It splits PJM's column into `PJM_East` and `PJM_Rest`.
+- `verbose`: print a line for each year.
+
+# Returns
+A table with `year`, `region`, `twh` (annual energy) and `peak_mw`, also written to `neighbor_load_summary.csv`.
+
+# Example
+```julia
+zones = NYLoadModel.read_zone_temperatures("data/T2_zones_historical_1980_2019.parquet")
+models = [NYLoadModel.load_model("data/\$region.network.json") for region in ("ISONE", "PJM", "IESO")]
+share = NYLoadModel.load_share("data/pjm_share.json")
+NYLoadModel.write_region_series(models, zones, [1994], "data/neighbors"; share)
+```
 """
 function write_region_series(models::AbstractVector{BaselineModel}, zone_temp::AbstractDataFrame, years,
                              out_dir::AbstractString; calendar_year=SIENNA_YEAR, year=nothing, share=nothing,

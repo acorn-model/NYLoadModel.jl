@@ -25,12 +25,25 @@ efs_state_name(electrification, technology, state) = "efs_$(lowercase(electrific
                                                      "$(lowercase(state)).csv"
 
 """
-    download_efs(electrification, technology, dir; state="NY", verbose=true)
+    download_efs(electrification, technology, dir; state="NY", verbose=true) -> String or Dict
 
-Download one EFS scenario's zip to `dir` (kept if a complete copy is there), write its rows for `state` to
-<dir>/efs_<electrification>_<technology>_<state>.csv, and return that file's path. `state` can also be a list of
-states: the states whose files are not in `dir` are then written in one pass through the zip, and the result maps each
-state to its file. A state's file is not rewritten if it exists, and the zip is not downloaded if every file exists.
+Download one scenario of NREL's Electrification Futures Study (EFS) and write the hourly load of one or more states.
+The zip file is about 315 MB, and stays in `dir`. Files that exist are kept.
+
+# Arguments
+- `electrification`: `"Reference"`, `"Medium"` or `"High"`.
+- `technology`: `"Slow"`, `"Moderate"` or `"Rapid"`.
+- `dir`: the folder for the zip file and the states' files.
+- `state`: a postal code, or a vector of several. EFS covers the 48 contiguous states.
+
+# Returns
+The path of the state's file, `efs_<electrification>_<technology>_<state>.csv`. For a vector of states, a `Dict` from
+each state to its file.
+
+# Example
+```julia
+path = NYLoadModel.download_efs("High", "Moderate", "data/efs")
+```
 """
 function download_efs(electrification::AbstractString, technology::AbstractString, dir::AbstractString;
                       state::Union{AbstractString, AbstractVector{<:AbstractString}}="NY", verbose::Bool=true)
@@ -120,10 +133,18 @@ function extract_efs_states(zip::AbstractString, outs::AbstractDict{<:AbstractSt
 end
 
 """
-    read_efs(path)
+    read_efs(path) -> DataFrame
 
-One state's EFS profiles (from `download_efs`): Year, LocalHourID (1-8760, local standard time), Sector, Subsector
-and LoadMW.
+Read one state's EFS load from a file of [`download_efs`](@ref).
+
+# Returns
+A table with `Year` (the model year), `LocalHourID` (1 to 8,760, in the state's standard time and the weather of 2012),
+`Sector`, `Subsector` and `LoadMW`.
+
+# Example
+```julia
+efs = NYLoadModel.read_efs("data/efs/efs_high_moderate_ny.csv")
+```
 """
 function read_efs(path::AbstractString)
     t = CSV.read(path, DataFrame; types=Dict(:Sector => String, :Subsector => String))
@@ -144,10 +165,26 @@ function efs_energy(efs::AbstractDataFrame, year::Integer, pairs=nothing)
 end
 
 """
-    efs_growth(efs, year; base_year=EFS_BASE_YEAR)
+    efs_growth(efs, year; base_year=2018) -> NamedTuple
 
-EFS's New York energy (TWh, 2012 weather): `total` in `year`, `base_total` in `base_year`, and the increase from
-`base_year` to `year` in the end uses of each electrification component (`EFS_END_USES`: res, com, ev).
+Compute the annual energy that an EFS scenario adds in the end uses of each component.
+
+# Arguments
+- `efs`: New York's profiles, from [`read_efs`](@ref).
+- `year`: the model year: 2020, 2024, 2030, 2040 or 2050.
+- `base_year`: the year to count from.
+
+# Returns
+- `total`, `base_total`: EFS's energy in `year` and in `base_year`, in TWh.
+- `increase`: a `Dict` with the energy added in TWh: `"res"` and `"com"` (space heating and cooling, and water heating)
+  and `"ev"` (light-duty vehicles).
+- `year`, `base_year`.
+
+# Example
+```julia
+efs = NYLoadModel.read_efs("data/efs/efs_high_moderate_ny.csv")
+NYLoadModel.efs_growth(efs, 2040).increase["ev"]     # about 25 TWh
+```
 """
 function efs_growth(efs::AbstractDataFrame, year::Integer; base_year::Integer=EFS_BASE_YEAR)
     increase = Dict(c => efs_energy(efs, year, p) - efs_energy(efs, base_year, p) for (c, p) in EFS_END_USES)
@@ -209,20 +246,35 @@ function efs_ev_increase(efs::AbstractDataFrame, year::Integer; base_year::Integ
 end
 
 """
-    neighbor_ev(efs, states, year; base_year=EFS_BASE_YEAR, pinned=String[], calendar_year=SIENNA_YEAR)
+    neighbor_ev(efs, states, year; base_year=2018, pinned=String[], calendar_year=2019) -> NamedTuple
 
-The neighbor regions' EV load from EFS, hourly in MW on `calendar_year`'s standard hours (UTC). For each region of
-`states` (pairs of a region and its states' postal codes), the increase in EFS's light-duty-vehicle load from
-`base_year` to `year` (`efs_ev_increase`), summed over its states, each state's hours placed by its UTC offset
-(`EFS_UTC_OFFSET`) and EFS's days matched by weekday (`efs_hours`). `efs` maps each state, New York included, to its
-profiles: a table from `read_efs`, or the path of a file from `download_efs`.
+Compute the growth of the neighbors' electric vehicle load from EFS, hour by hour.
 
-Each region in `pinned` (such as IESO, which EFS does not cover) takes New York's EV load per unit of New York's load:
-New York's increase in each hour divided by New York's mean EFS load in `base_year`, which `write_neighbor_ev`
-multiplies by the region's mean load.
+A region's load is the increase of light-duty vehicles from `base_year` to `year`, summed over its states. It has the
+days of the week of `calendar_year`.
 
-Returns `mw` (a table: `datetime`, then one column per region of `states`) and `per_unit` (`datetime`, then one
-column per region of `pinned`).
+# Arguments
+- `efs`: a `Dict` from each state's postal code to its profiles: a table of [`read_efs`](@ref), or the path of a file.
+  With `pinned`, it must hold New York.
+- `states`: pairs of a region and its states, such as `"ISONE" => ["CT", "MA"]`. The states can be those of New England,
+  NY, NJ, DE, MD, PA, OH, WV, VA and IL.
+- `year`, `base_year`: EFS's model years.
+- `pinned`: regions that EFS doesn't cover, such as `["IESO"]`. They take New York's increase in proportion to their own
+  load.
+
+# Returns
+- `mw`: a table with `datetime` and one column per region of `states`, in MW.
+- `per_unit`: a table with `datetime` and one column per region of `pinned`, as a share of the region's mean load.
+
+Pass the result to [`write_neighbor_ev`](@ref).
+
+# Example
+```julia
+states = ["ISONE" => ["CT", "MA", "ME", "NH", "RI", "VT"]]
+profiles = Dict(s => "data/efs/efs_high_moderate_\$(lowercase(s)).csv" for s in ["NY"; last(states[1])])
+ev = NYLoadModel.neighbor_ev(profiles, states, 2040; pinned=["IESO"])
+maximum(ev.mw.ISONE)     # the highest hour, in MW
+```
 """
 function neighbor_ev(efs::AbstractDict, states, year::Integer; base_year::Integer=EFS_BASE_YEAR,
                      pinned=String[], calendar_year::Integer=SIENNA_YEAR)
@@ -250,13 +302,28 @@ function neighbor_ev(efs::AbstractDict, states, year::Integer; base_year::Intege
 end
 
 """
-    write_neighbor_ev(ev, load_dir, years, out_dir; verbose=true)
+    write_neighbor_ev(ev, load_dir, years, out_dir; verbose=true) -> DataFrame
 
-Write <out_dir>/neighbor_ev_<y>.csv for each weather year `y` in `years`: `datetime` (the 2019 calendar, as in
-neighbor_load_<y>.csv), then each column of <load_dir>/neighbor_load_<y>.csv, in its order, with the region's EV load
-in MW. `ev` is from `neighbor_ev`: a region of `ev.mw` takes that column, the same in every year; a region of
-`ev.per_unit` takes that column times the region's mean load in neighbor_load_<y>.csv. Also writes
-<out_dir>/neighbor_ev_summary.csv with each year's and region's annual energy (TWh) and peak (MW), which it returns.
+Write the neighbors' electric vehicle load as `neighbor_ev_<year>.csv`, with the columns of `neighbor_load_<year>.csv`.
+
+# Arguments
+- `ev`: the result of [`neighbor_ev`](@ref). It needs every region in the load files.
+- `load_dir`: the folder with the files `neighbor_load_<year>.csv`, from [`write_region_series`](@ref).
+- `years`: the weather years.
+- `out_dir`: the folder for the new files.
+- `verbose`: print a line for each year.
+
+# Returns
+A table with `year`, `region`, `twh` and `peak_mw`, also written to `neighbor_ev_summary.csv`.
+
+# Example
+```julia
+states = ["ISONE" => ["CT", "MA", "ME", "NH", "RI", "VT"], "PJM_East" => ["NJ", "DE", "MD"],
+          "PJM_Rest" => ["PA", "OH", "WV", "VA", "IL"]]
+profiles = Dict(s => "data/efs/efs_high_moderate_\$(lowercase(s)).csv" for s in ["NY"; reduce(vcat, last.(states))])
+ev = NYLoadModel.neighbor_ev(profiles, states, 2040; pinned=["IESO"])
+NYLoadModel.write_neighbor_ev(ev, "data/neighbors", [1994], "data/neighbors")
+```
 """
 function write_neighbor_ev(ev, load_dir::AbstractString, years, out_dir::AbstractString; verbose::Bool=true)
     rows = DataFrame(year=Int[], region=String[], twh=Float64[], peak_mw=Float64[])

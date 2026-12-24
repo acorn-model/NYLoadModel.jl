@@ -1,10 +1,22 @@
 # Reading and writing trained models as <name>.network.json (see networks.jl).
 
 """
-    load_model(path)
+    load_model(path) -> BaselineModel or SectorModel
 
-A saved model: a `BaselineModel` or a `SectorModel`, from a .network.json file (python/scripts/export_networks.py, at
-the tag python-final, writes these from the Python version's pickles).
+Read a trained network from a `.network.json` file.
+
+# Arguments
+- `path`: a file of a release's `ny_networks` or `neighbor_networks` folder, or one that [`save_model`](@ref) wrote.
+
+# Returns
+A [`BaselineModel`](@ref) for New York's baseline or a neighbor, or a [`SectorModel`](@ref) for homes or commercial
+buildings. Pass either to [`predict`](@ref).
+
+# Example
+```julia
+baseline = NYLoadModel.load_model("data/baseline.network.json")
+extrema(baseline.train_years)     # (2002, 2019)
+```
 """
 function load_model(path::AbstractString)
     d = JSON.parsefile(path)
@@ -26,9 +38,19 @@ model_dict(m::SectorModel) = Dict("kind" => "buildings", "stock" => m.stock, "up
                                   "zone_shares" => m.zone_shares, "zone_scale" => m.zone_scale, "info" => m.info)
 
 """
-    save_model(path, m)
+    save_model(path, m) -> String
 
-Write a `BaselineModel` or `SectorModel` to `path` (a .network.json file), with the date and the Julia version.
+Write a trained network to a `.network.json` file, with the date and the Julia version. Returns `path`.
+
+# Arguments
+- `path`: the file to write. Its folder is made if needed.
+- `m`: a [`BaselineModel`](@ref) or a [`SectorModel`](@ref).
+
+# Example
+```julia
+baseline = NYLoadModel.load_model("data/baseline.network.json")
+NYLoadModel.save_model("models/copy.network.json", baseline)
+```
 """
 function save_model(path::AbstractString, m::Union{BaselineModel, SectorModel})
     d = merge(model_dict(m), Dict("ensemble" => ensemble_dict(m.ensemble), "saved" => string(today()),

@@ -2,3 +2,8 @@
 /data/
 /models/
 *.part
+
+# the documentation site: docs/make.jl copies the pages into docs/src and builds the site in docs/build
+docs/src/
+docs/build/
+docs/Manifest.toml

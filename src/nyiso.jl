@@ -2,10 +2,9 @@
 Historical NYISO zonal load: download and preparation.
 
 The source is NYISO's integrated real-time actual load (palIntegrated), one zip per month of daily CSV files, at
-https://mis.nyiso.com/public/csv/palIntegrated/<YYYYMM01>palIntegrated_csv.zip. Each row is one zone and one hour,
+`https://mis.nyiso.com/public/csv/palIntegrated/<YYYYMM01>palIntegrated_csv.zip`. Each row is one zone and one hour,
 stamped in local time with a "Time Zone" column (EST or EDT), which this module uses to convert to UTC. In 2004 and
-2005 New York City and Long Island are reported as one zone, N.Y.C._LONGIL, split here 2.5:1 into J and K as
-acorn-julia's 01_nyiso_load.py does.
+2005 New York City and Long Island are reported as one zone, `N.Y.C._LONGIL`, split here 2.5:1 into J and K.
 """
 module NYISO
 

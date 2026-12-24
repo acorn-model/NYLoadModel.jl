@@ -8,6 +8,11 @@ authors:
     given-names: Vivek
     affiliation: Cornell University
     orcid: "https://orcid.org/0000-0003-0049-3805"
+  - family-names: Lafferty
+    given-names: David C.
+    orcid: "https://orcid.org/0000-0003-2098-6885"
+  - family-names: Brito
+    given-names: Luan
 identifiers:
   - type: doi
     value: 10.5281/zenodo.25616530

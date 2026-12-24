@@ -25,7 +25,7 @@ The package also writes these series as the files that the grid model
 
 ## How it works
 
-New York's load is the sum of four components, each with its own model:
+New York's electricity load is modeled as the sum of four components, each with its own model:
 
 | Component | What it is | Where it comes from |
 |---|---|---|

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Tutorial · NYLoadModel.jl</title><meta name="title" content="Tutorial · NYLoadModel.jl"/><meta property="og:title" content="Tutorial · NYLoadModel.jl"/><meta property="twitter:title" content="Tutorial · NYLoadModel.jl"/><meta name="description" content="Documentation for NYLoadModel.jl."/><meta property="og:description" content="Documentation for NYLoadModel.jl."/><meta property="twitter:description" content="Documentation for NYLoadModel.jl."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">NYLoadModel.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Home</a></li><li class="is-active"><a class="tocitem" href>Tutorial</a><ul class="internal"><li><a class="tocitem" href="#Setup"><span>Setup</span></a></li><li><a class="tocitem" href="#The-networks-and-the-temperatures"><span>The networks and the temperatures</span></a></li><li><a class="tocitem" href="#A-cold-week-and-a-hot-week"><span>A cold week and a hot week</span></a></li><li><a class="tocitem" href="#Baseline-load"><span>Baseline load</span></a></li><li><a class="tocitem" href="#How-load-responds-to-temperature"><span>How load responds to temperature</span></a></li><li><a class="tocitem" href="#Add-heat-pumps-and-electric-vehicles"><span>Add heat pumps and electric vehicles</span></a></li><li><a class="tocitem" href="#Write-ACORN&#39;s-files"><span>Write ACORN&#39;s files</span></a></li><li><a class="tocitem" href="#Where-to-go-next"><span>Where to go next</span></a></li></ul></li><li><span class="tocitem">User guide</span><ul><li><a class="tocitem" href="../model/">How the load is modeled</a></li><li><a class="tocitem" href="../temperatures/">Temperatures and networks</a></li><li><a class="tocitem" href="../new-york/">New York&#39;s load</a></li><li><a class="tocitem" href="../levels/">Electrification levels</a></li><li><a class="tocitem" href="../neighbors/">The neighbors&#39; load</a></li><li><a class="tocitem" href="../training/">Training the networks</a></li><li><a class="tocitem" href="../accuracy/">Accuracy</a></li><li><a class="tocitem" href="../commands/">Commands</a></li><li><a class="tocitem" href="../data/">Data sources</a></li></ul></li><li><span class="tocitem">Design notes</span><ul><li><a class="tocitem" href="../design/new-york/">New York&#39;s load</a></li><li><a class="tocitem" href="../design/ev/">Electric vehicles</a></li><li><a class="tocitem" href="../design/neighbors/">The neighbors&#39; load</a></li><li><a class="tocitem" href="../design/training/">The training method</a></li></ul></li><li><a class="tocitem" href="../api/">API reference</a></li><li><span class="tocitem">For developers</span><ul><li><a class="tocitem" href="../internals/">Internal functions</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Tutorial</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Tutorial</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/acorn-model/NYLoadModel.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/acorn-model/NYLoadModel.jl/blob/main/docs/tutorial.jl" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Tutorial:-from-temperature-to-load"><a class="docs-heading-anchor" href="#Tutorial:-from-temperature-to-load">Tutorial: from temperature to load</a><a id="Tutorial:-from-temperature-to-load-1"></a><a class="docs-heading-anchor-permalink" href="#Tutorial:-from-temperature-to-load" title="Permalink"></a></h1><p>NYLoadModel.jl predicts hourly electricity load from air temperature. This tutorial predicts New York&#39;s load for a cold week and a hot week, then adds heat pumps and electric vehicles and writes the files that ACORN.jl reads. You don&#39;t need ACORN to follow it.</p><p>You will:</p><ul><li>download the trained networks and one set of temperatures;</li><li>predict the baseline load of a cold week and a hot week, by zone;</li><li>see how load responds to temperature;</li><li>add heat pumps and electric vehicles at a level you choose;</li><li>write the files that ACORN reads.</li></ul><p>It takes a few minutes on a laptop, and downloads 12 MB.</p><p>You can <a href="../tutorial.ipynb">download this page as a notebook</a> and run it yourself.</p><h2 id="Setup"><a class="docs-heading-anchor" href="#Setup">Setup</a><a id="Setup-1"></a><a class="docs-heading-anchor-permalink" href="#Setup" title="Permalink"></a></h2><p>Install NYLoadModel.jl as the README describes. The plots use CairoMakie, which is not one of the package&#39;s dependencies, so add it to your default environment once:</p><pre><code class="nohighlight hljs">julia -e &#39;using Pkg; Pkg.add(&quot;CairoMakie&quot;)&#39;</code></pre><p>Then start Julia in the repository root with <code>julia --project=.</code> (a notebook started in the repository does the same) and load the packages.</p><pre><code class="language-julia hljs">using NYLoadModel
+using CairoMakie, CSV, DataFrames, Dates, Downloads, Statistics
+set_theme!(fontsize=13, size=(760, 380), Axis=(xgridvisible=false, ygridvisible=false))
+CairoMakie.activate!(type=&quot;png&quot;, px_per_unit=2)</code></pre><pre><code class="nohighlight hljs">Precompiling packages...
+    805.3 ms  ✓ FastInterpolations → FastInterpolationsChainRulesCoreExt
+   1599.7 ms  ✓ Unitful → NaNMathExt
+    839.5 ms  ✓ libdrm_jll
+   1092.9 ms  ✓ FilePaths
+    547.3 ms  ✓ Roots → RootsChainRulesCoreExt
+    984.9 ms  ✓ ColorBrewer
+   1308.0 ms  ✓ GettextRuntime_jll
+   2603.4 ms  ✓ Graphics
+   1486.5 ms  ✓ StatsFuns → ChainRulesCoreExt
+   1002.6 ms  ✓ libva_jll
+   1049.4 ms  ✓ Glib_jll
+   3301.6 ms  ✓ Interpolations
+   2453.9 ms  ✓ Distributions → DistributionsChainRulesCoreExt
+    787.6 ms  ✓ Cairo_jll
+    646.4 ms  ✓ HarfBuzz_jll
+   1098.8 ms  ✓ Interpolations → InterpolationsUnitfulExt
+   1403.9 ms  ✓ KernelDensity
+    779.4 ms  ✓ libass_jll
+    843.9 ms  ✓ Pango_jll
+    874.2 ms  ✓ FFMPEG_jll
+   1711.2 ms  ✓ Cairo
+ 139399.8 ms  ✓ Makie
+   4425.3 ms  ✓ IntervalArithmetic → IntervalArithmeticMakieExt
+   5052.9 ms  ✓ IntervalSets → IntervalSetsMakieExt
+  36914.0 ms  ✓ CairoMakie
+  25 dependencies successfully precompiled in 189 seconds. 275 already precompiled.
+  113 dependencies precompiled but different versions are currently loaded (AbstractFFTs, AbstractFFTs → AbstractFFTsChainRulesCoreExt, AbstractTrees, Accessors, Accessors → LinearAlgebraExt, Accessors → StaticArraysExt, Accessors → StructArraysExt, Adapt, Adapt → AdaptSparseArraysExt, Adapt → AdaptStaticArraysExt, ArgTools, Base64, CEnum, ChainRulesCore, ChainRulesCore → ChainRulesCoreSparseArraysExt, Compat, Compat → CompatLinearAlgebraExt, CompilerSupportLibraries_jll, CompositionsBase, CompositionsBase → CompositionsBaseInverseFunctionsExt, ConstructionBase, ConstructionBase → ConstructionBaseLinearAlgebraExt, ConstructionBase → ConstructionBaseStaticArraysExt, DataAPI, DataStructures, DataValueInterfaces, Dates, Distributed, DocStringExtensions, Downloads, Expat_jll, FilePathsBase, FilePathsBase → FilePathsBaseMmapExt, FillArrays, FillArrays → FillArraysSparseArraysExt, FillArrays → FillArraysStaticArraysExt, FillArrays → FillArraysStatisticsExt, InteractiveUtils, InverseFunctions, InverseFunctions → InverseFunctionsDatesExt, IrrationalConstants, IteratorInterfaceExtensions, JLLWrappers, JSON, JSON → JSONSerializationExt, JuliaSyntaxHighlighting, LaTeXStrings, LazyJLLWrappers, LibCURL, LibCURL_jll, LibGit2, LibGit2_jll, LibSSH2_jll, Libiconv_jll, LogExpFunctions, LogExpFunctions → LogExpFunctionsChainRulesCoreExt, LogExpFunctions → LogExpFunctionsInverseFunctionsExt, Logging, MacroTools, Markdown, Missings, Mmap, MozillaCACerts_jll, NaNMath, NetworkOptions, OpenLibm_jll, OpenSSL_jll, OpenSpecFun_jll, OrderedCollections, PCRE2_jll, Parsers, Pkg, Pkg → REPLExt, PrecompileTools, Preferences, Printf, REPL, Reexport, Scratch, Serialization, SortingAlgorithms, SparseArrays, SpecialFunctions, SpecialFunctions → SpecialFunctionsChainRulesCoreExt, StaticArrays, StaticArrays → StaticArraysChainRulesCoreExt, StaticArrays → StaticArraysStatisticsExt, StaticArraysCore, Statistics, Statistics → SparseArraysExt, StructArrays, StructArrays → AdaptExt, StructArrays → LinearAlgebraExt, StructArrays → SparseArraysExt, StructArrays → StaticArraysExt, StructUtils, StructUtils → StructUtilsStaticArraysCoreExt, StructUtils → StructUtilsTablesExt, StyledStrings, SuiteSparse, SuiteSparse_jll, TOML, TableTraits, Tables, Tar, TranscodingStreams, UUIDs, Unicode, Xorg_libpciaccess_jll, Zlib_jll, Zstd_jll, nghttp2_jll and p7zip_jll). Restart julia to access the new versions. Otherwise, 159 dependents of these packages may trigger further precompilation to work with the unexpected versions.
+Precompiling packages...
+    445.2 ms  ✓ FilePathsURIsExt (serial)
+  1 dependency successfully precompiled in 0 seconds
+Precompiling packages...
+   1232.8 ms  ✓ ZygoteColorsExt (serial)
+  1 dependency successfully precompiled in 1 seconds
+Precompiling packages...
+    411.6 ms  ✓ ArrayInterfaceUnitfulExt (serial)
+  1 dependency successfully precompiled in 0 seconds
+Precompiling packages...
+    475.9 ms  ✓ ForwardDiffExt (serial)
+  1 dependency successfully precompiled in 1 seconds
+Precompiling packages...
+    409.5 ms  ✓ RootsForwardDiffExt (serial)
+  1 dependency successfully precompiled in 0 seconds
+Precompiling packages...
+    705.4 ms  ✓ InterpolationsForwardDiffExt (serial)
+  1 dependency successfully precompiled in 1 seconds
+Precompiling packages...
+   1598.1 ms  ✓ IntervalArithmeticForwardDiffExt (serial)
+  1 dependency successfully precompiled in 2 seconds
+Precompiling packages...
+    460.4 ms  ✓ FastInterpolationsForwardDiffExt (serial)
+  1 dependency successfully precompiled in 0 seconds
+</code></pre><h2 id="The-networks-and-the-temperatures"><a class="docs-heading-anchor" href="#The-networks-and-the-temperatures">The networks and the temperatures</a><a id="The-networks-and-the-temperatures-1"></a><a class="docs-heading-anchor-permalink" href="#The-networks-and-the-temperatures" title="Permalink"></a></h2><p>The package&#39;s releases hold the trained networks and temperatures to use with them. This tutorial takes both from the current release, <code>inputs-2026-12-22</code>. Its networks were trained on the ERA5 reanalysis.</p><p>The temperatures come from a climate simulation, called TGW, that reproduces the weather of 1980 to 2019. They were corrected to ERA5, so they fit these networks. Observed temperatures would fit as well. <a href="../temperatures/">Temperatures and networks</a> explains which files go together.</p><pre><code class="language-julia hljs">release = &quot;https://github.com/acorn-model/NYLoadModel.jl/releases/download/inputs-2026-12-22&quot;
+folder = mktempdir()
+for name in (&quot;ny_networks&quot;, &quot;ny_temperature_historical_1980_2019&quot;)
+    archive = Downloads.download(&quot;$release/$name.tar.gz&quot;, joinpath(folder, &quot;$name.tar.gz&quot;))
+    run(`tar -xzf $archive -C $folder`)
+end
+filter(!endswith(&quot;.gz&quot;), readdir(folder))</code></pre><pre><code class="nohighlight hljs">5-element Vector{String}:
+ &quot;NOTICE.md&quot;
+ &quot;baseline.network.json&quot;
+ &quot;comstock_up01_08.network.json&quot;
+ &quot;resstock_up01.network.json&quot;
+ &quot;zonal_T2C_historical_1980_2019.csv&quot;</code></pre><p>The temperature file has one row per hour, in UTC, and one column per load zone, in °C.</p><pre><code class="language-julia hljs">temperature = NYLoadModel.read_zonal_temperature(joinpath(folder, &quot;zonal_T2C_historical_1980_2019.csv&quot;))
+first(temperature, 3)</code></pre><pre><code class="nohighlight hljs">3×12 DataFrame
+ Row │ time                 A        B        C        D        E        F        G        H        I        J        K
+     │ DateTime             Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64
+─────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ 1980-01-01T01:00:00   -1.544    0.099   -0.924   -4.043   -2.427   -1.261    0.299    2.476   -0.93    -0.442    1.304
+   2 │ 1980-01-01T02:00:00   -1.654   -0.045   -1.104   -4.385   -2.701   -1.703   -0.081    2.369   -0.721   -0.809    1.286
+   3 │ 1980-01-01T03:00:00   -1.901   -0.296   -1.355   -4.734   -2.868   -2.071   -0.555    1.621   -0.265   -1.101    1.247</code></pre><p>The zones are the 11 load zones of New York&#39;s grid operator, NYISO.</p><pre><code class="language-julia hljs">zone_names = [&quot;A&quot; =&gt; &quot;West&quot;, &quot;B&quot; =&gt; &quot;Genesee&quot;, &quot;C&quot; =&gt; &quot;Central&quot;, &quot;D&quot; =&gt; &quot;North&quot;, &quot;E&quot; =&gt; &quot;Mohawk Valley&quot;,
+              &quot;F&quot; =&gt; &quot;Capital&quot;, &quot;G&quot; =&gt; &quot;Hudson Valley&quot;, &quot;H&quot; =&gt; &quot;Millwood&quot;, &quot;I&quot; =&gt; &quot;Dunwoodie&quot;,
+              &quot;J&quot; =&gt; &quot;New York City&quot;, &quot;K&quot; =&gt; &quot;Long Island&quot;]
+zones = first.(zone_names)
+DataFrame(zone=zones, name=last.(zone_names))</code></pre><pre><code class="nohighlight hljs">11×2 DataFrame
+ Row │ zone    name
+     │ String  String
+─────┼───────────────────────
+   1 │ A       West
+   2 │ B       Genesee
+   3 │ C       Central
+   4 │ D       North
+   5 │ E       Mohawk Valley
+   6 │ F       Capital
+   7 │ G       Hudson Valley
+   8 │ H       Millwood
+   9 │ I       Dunwoodie
+  10 │ J       New York City
+  11 │ K       Long Island</code></pre><p>To use your own temperatures, write a file of the same form and read it with the same function.</p><h2 id="A-cold-week-and-a-hot-week"><a class="docs-heading-anchor" href="#A-cold-week-and-a-hot-week">A cold week and a hot week</a><a id="A-cold-week-and-a-hot-week-1"></a><a class="docs-heading-anchor-permalink" href="#A-cold-week-and-a-hot-week" title="Permalink"></a></h2><p>A weather year is the hourly weather of one calendar year: 8,760 hours in UTC, without 29 February. This tutorial uses 1994, which has the coldest week in the file.</p><pre><code class="language-julia hljs">weather_year = 1994
+hours = NYLoadModel.standard_hours(weather_year)
+weather = temperature[in(Set(hours)).(temperature.time), :]
+eastern = hours .- Hour(5);</code></pre><p><code>eastern</code> is the same hours in Eastern Standard Time. Take the seven days with the lowest mean temperature over the zones, and the seven with the highest.</p><pre><code class="language-julia hljs">mean_temperature = vec(mean(Matrix(weather[:, zones]); dims=2))
+in_week(day) = DateTime(day) .&lt;= eastern .&lt; DateTime(day) + Day(7)
+days = Date(weather_year, 1, 1):Day(1):Date(weather_year, 12, 24)
+weekly = [mean(mean_temperature[in_week(day)]) for day in days]
+cold, hot = days[argmin(weekly)], days[argmax(weekly)]
+DataFrame(week=[&quot;cold&quot;, &quot;hot&quot;], first_day=[cold, hot],
+          mean_celsius=round.([minimum(weekly), maximum(weekly)]; digits=1))</code></pre><pre><code class="nohighlight hljs">2×3 DataFrame
+ Row │ week    first_day   mean_celsius
+     │ String  Date        Float64
+─────┼──────────────────────────────────
+   1 │ cold    1994-01-15         -14.7
+   2 │ hot     1994-07-19          25.0</code></pre><h2 id="Baseline-load"><a class="docs-heading-anchor" href="#Baseline-load">Baseline load</a><a id="Baseline-load-1"></a><a class="docs-heading-anchor-permalink" href="#Baseline-load" title="Permalink"></a></h2><p>The baseline is all electricity use. Here it combines the weather of 1994 with the demand of 2019, the last year that the network was trained on.</p><p><code>calendar_year=2019</code> gives the hours the weekdays of 2019, which is what ACORN&#39;s files use. The first day of the cold week, for example, counts as the weekday that its date had in 2019.</p><pre><code class="language-julia hljs">baseline = NYLoadModel.load_model(joinpath(folder, &quot;baseline.network.json&quot;))
+base = NYLoadModel.predict(baseline, temperature; times=hours, calendar_year=2019)
+first(base, 3)</code></pre><pre><code class="nohighlight hljs">3×12 DataFrame
+ Row │ time                 A        B        C        D        E        F        G        H        I        J        K
+     │ DateTime             Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64
+─────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ 1994-01-01T00:00:00  2142.95  1403.05  2359.45  658.642  1250.3   1753.45  1422.38  445.579  851.963  6983.61  2954.92
+   2 │ 1994-01-01T01:00:00  2066.2   1343.46  2267.92  644.019  1196.04  1675.02  1359.82  425.605  815.141  6738.78  2818.43
+   3 │ 1994-01-01T02:00:00  1988.7   1280.78  2173.31  629.983  1139.72  1592.93  1294.4   404.101  775.773  6465.5   2680.19</code></pre><p>The load is in MW. The plot shows New York&#39;s total in the two weeks, with the temperature above it.</p><pre><code class="language-julia hljs">new_york(load) = vec(sum(Matrix(load[:, zones]); dims=2)) ./ 1000        # GW
+day_ticks = (0:7, string.(0:7))
+colors = [&quot;cold week&quot; =&gt; (cold, &quot;#0072b2&quot;), &quot;hot week&quot; =&gt; (hot, &quot;#d55e00&quot;)]
+
+fig = Figure(size=(760, 460))
+top = Axis(fig[1, 1]; ylabel=&quot;Temperature (°C)&quot;, xticks=day_ticks, xticklabelsvisible=false)
+bottom = Axis(fig[2, 1]; ylabel=&quot;Baseline load (GW)&quot;, xlabel=&quot;Days since the start of the week&quot;, xticks=day_ticks)
+for (label, (day, color)) in colors
+    x = (0:167) ./ 24
+    lines!(top, x, mean_temperature[in_week(day)]; color)
+    lines!(bottom, x, new_york(base)[in_week(day)]; color, label)
+end
+rowsize!(fig.layout, 1, Relative(0.35))
+Legend(fig[2, 2], bottom; framevisible=false)
+fig</code></pre><p><img src="../tutorial-17.png" alt/></p><p>In the hot week the load follows the afternoon heat, as air conditioners run. On most days of the cold week it has a peak in the morning and a higher one in the evening. It falls on the third day, when the temperature rises to 0 °C.</p><p>By zone, in MW:</p><pre><code class="language-julia hljs">by_zone = DataFrame(zone=zones, name=last.(zone_names))
+for (label, (day, _)) in colors
+    week = base[in_week(day), zones]
+    by_zone[!, &quot;$label, mean&quot;] = [round(Int, mean(week[:, z])) for z in zones]
+    by_zone[!, &quot;$label, peak&quot;] = [round(Int, maximum(week[:, z])) for z in zones]
+end
+by_zone</code></pre><pre><code class="nohighlight hljs">11×6 DataFrame
+ Row │ zone    name           cold week, mean  cold week, peak  hot week, mean  hot week, peak
+     │ String  String         Int64            Int64            Int64           Int64
+─────┼─────────────────────────────────────────────────────────────────────────────────────────
+   1 │ A       West                      2043             2376            2040            2431
+   2 │ B       Genesee                   1330             1605            1403            1736
+   3 │ C       Central                   2343             2742            2107            2522
+   4 │ D       North                      688              782             538             583
+   5 │ E       Mohawk Valley             1251             1509            1020            1217
+   6 │ F       Capital                   1699             2082            1719            2066
+   7 │ G       Hudson Valley             1346             1678            1475            1908
+   8 │ H       Millwood                   441              567             428             556
+   9 │ I       Dunwoodie                  776              968             938            1196
+  10 │ J       New York City             6558             8003            8073            9950
+  11 │ K       Long Island               2675             3465            3473            4573</code></pre><p>New York City (J) and Long Island (K) use much more in the hot week. The Central (C), North (D) and Mohawk Valley (E) zones use more in the cold one.</p><h2 id="How-load-responds-to-temperature"><a class="docs-heading-anchor" href="#How-load-responds-to-temperature">How load responds to temperature</a><a id="How-load-responds-to-temperature-1"></a><a class="docs-heading-anchor-permalink" href="#How-load-responds-to-temperature" title="Permalink"></a></h2><p>Now predict the other components: the load that heat pumps add in homes and in commercial buildings, and the charging of electric vehicles. Each has its own model.</p><ul><li>The two heat pump networks give the load if every building that can take a heat pump had one.</li><li>The electric vehicle model gives the charging of a fleet, here the package&#39;s 3,000,000 vehicles.</li></ul><pre><code class="language-julia hljs">homes = NYLoadModel.load_model(joinpath(folder, &quot;resstock_up01.network.json&quot;))
+shops = NYLoadModel.load_model(joinpath(folder, &quot;comstock_up01_08.network.json&quot;))
+cars = NYLoadModel.EVModel()
+
+full = Dict(&quot;homes&quot; =&gt; NYLoadModel.predict(homes, temperature; times=hours, calendar_year=2019),
+            &quot;commercial&quot; =&gt; NYLoadModel.predict(shops, temperature; times=hours, calendar_year=2019),
+            &quot;vehicles&quot; =&gt; NYLoadModel.predict(cars, temperature; times=hours, calendar_year=2019));</code></pre><p>Each point below is one day of 1994: New York&#39;s mean load on that day against its mean temperature.</p><pre><code class="language-julia hljs">date = Date.(eastern)
+daily(x) = [mean(x[date .== d]) for d in days]
+panels = [&quot;Baseline&quot; =&gt; base, &quot;Heat pumps in homes&quot; =&gt; full[&quot;homes&quot;],
+          &quot;Heat pumps in commercial buildings&quot; =&gt; full[&quot;commercial&quot;], &quot;Electric vehicles&quot; =&gt; full[&quot;vehicles&quot;]]
+workday = [dayofweek(d - Year(weather_year - 2019)) &lt;= 5 for d in days]
+
+fig = Figure(size=(760, 560))
+for (k, (title, load)) in enumerate(panels)
+    row, column = fldmod1(k, 2)
+    ax = Axis(fig[row, column]; title, xlabel=&quot;Mean temperature of the day (°C)&quot;, ylabel=&quot;Mean load (GW)&quot;)
+    for (chosen, color, label) in ((workday, &quot;#0072b2&quot;, &quot;Weekday&quot;), (.!workday, &quot;#e69f00&quot;, &quot;Weekend&quot;))
+        scatter!(ax, daily(mean_temperature)[chosen], daily(new_york(load))[chosen]; color=(color, 0.6),
+                 markersize=6, label)
+    end
+    k == 1 &amp;&amp; axislegend(ax; position=:ct, framevisible=false)
+end
+fig</code></pre><p><img src="../tutorial-23.png" alt/></p><ul><li>The baseline is lowest on mild days. It rises steeply with heat, and more gently with cold. It is lower on weekends.</li><li>Heat pumps in homes add most of their load on cold days. At full adoption, they would add more on the coldest days than the whole baseline.</li><li>Heat pumps in commercial buildings lower the load on warm days, because they cool with less electricity than the units they replace.</li><li>Electric vehicles use more in the cold and in the heat than on mild days.</li></ul><h2 id="Add-heat-pumps-and-electric-vehicles"><a class="docs-heading-anchor" href="#Add-heat-pumps-and-electric-vehicles">Add heat pumps and electric vehicles</a><a id="Add-heat-pumps-and-electric-vehicles-1"></a><a class="docs-heading-anchor-permalink" href="#Add-heat-pumps-and-electric-vehicles" title="Permalink"></a></h2><p>Choose how far electrification has gone. A level of 0.4 for homes gives 40% of the load at full adoption. For the vehicles, give their number.</p><pre><code class="language-julia hljs">level_homes = 0.4
+level_commercial = 0.25
+vehicles = 2_000_000
+
+fleet = NYLoadModel.scale_fleet(NYLoadModel.ev_fleet(), vehicles)
+cars = NYLoadModel.EVModel(NYLoadModel.ev_curves(), fleet)
+parts = [&quot;Baseline&quot; =&gt; base,
+         &quot;Heat pumps in homes&quot; =&gt; NYLoadModel.apply_levels(full[&quot;homes&quot;], NYLoadModel.statewide(level_homes)),
+         &quot;Heat pumps in commercial buildings&quot; =&gt;
+             NYLoadModel.apply_levels(full[&quot;commercial&quot;], NYLoadModel.statewide(level_commercial)),
+         &quot;Electric vehicles&quot; =&gt; NYLoadModel.predict(cars, temperature; times=hours, calendar_year=2019)]
+total = sum(new_york(load) for (_, load) in parts);</code></pre><p>The two weeks again, now with every component. The black line is the baseline alone.</p><pre><code class="language-julia hljs">part_colors = [&quot;#bbbbbb&quot;, &quot;#0072b2&quot;, &quot;#56b4e9&quot;, &quot;#009e73&quot;]
+fig = Figure(size=(760, 420))
+for (column, (label, (day, _))) in enumerate(colors)
+    ax = Axis(fig[1, column]; title=uppercasefirst(label), xlabel=&quot;Days since the start of the week&quot;,
+              ylabel=column == 1 ? &quot;Load (GW)&quot; : &quot;&quot;, xticks=day_ticks, limits=(0, 7, 0, 1.05 * maximum(total)))
+    x, below = (0:167) ./ 24, zeros(168)
+    for ((name, load), color) in zip(parts, part_colors)
+        above = below .+ new_york(load)[in_week(day)]
+        band!(ax, x, below, above; color, label=name)
+        below = above
+    end
+    lines!(ax, x, new_york(base)[in_week(day)]; color=:black, linewidth=1)
+end
+Legend(fig[2, 1:2], [PolyElement(; color) for color in part_colors], first.(parts); orientation=:horizontal,
+       framevisible=false, nbanks=2)
+fig</code></pre><p><img src="../tutorial-27.png" alt/></p><p>Heat pumps and vehicles add far more to the cold week than to the hot one. The highest hour of the year moves from the summer to the winter:</p><pre><code class="language-julia hljs">highest(load, months) = round(maximum(load[in(months).(month.(eastern))]); digits=1)
+DataFrame(load=[&quot;Baseline&quot;, &quot;With heat pumps and vehicles&quot;],
+          winter_peak_GW=[highest(x, (12, 1, 2)) for x in (new_york(base), total)],
+          summer_peak_GW=[highest(x, (6, 7, 8)) for x in (new_york(base), total)])</code></pre><pre><code class="nohighlight hljs">2×3 DataFrame
+ Row │ load                          winter_peak_GW  summer_peak_GW
+     │ String                        Float64         Float64
+─────┼──────────────────────────────────────────────────────────────
+   1 │ Baseline                                25.7            30.9
+   2 │ With heat pumps and vehicles            56.5            33.1</code></pre><p>How many heat pumps does that take? The plot changes the level of heat pumps in homes, and keeps the commercial heat pumps and the vehicles at the levels chosen above.</p><pre><code class="language-julia hljs">levels = 0:0.05:1
+others = total .- level_homes .* new_york(full[&quot;homes&quot;])
+peaks(months) = [highest(others .+ level .* new_york(full[&quot;homes&quot;]), months) for level in levels]
+
+fig = Figure()
+ax = Axis(fig[1, 1]; xlabel=&quot;Level of heat pumps in homes (1 is full adoption)&quot;, ylabel=&quot;Highest hourly load (GW)&quot;,
+          limits=(0, 1, 0, nothing))
+lines!(ax, levels, peaks((12, 1, 2)); color=&quot;#0072b2&quot;, label=&quot;December to February&quot;)
+lines!(ax, levels, peaks((6, 7, 8)); color=&quot;#d55e00&quot;, label=&quot;June to August&quot;)
+axislegend(ax; position=:lt, framevisible=false)
+fig</code></pre><p><img src="../tutorial-31.png" alt/></p><p>In the weather of 1994, the winter&#39;s highest hour passes the summer&#39;s at a level of about 0.05.</p><p>These loads are far above those that the baseline network was trained on, and the network for homes was trained on simulated buildings. <a href="../accuracy/">Accuracy</a> says what was tested.</p><h2 id="Write-ACORN&#39;s-files"><a class="docs-heading-anchor" href="#Write-ACORN&#39;s-files">Write ACORN&#39;s files</a><a id="Write-ACORN&#39;s-files-1"></a><a class="docs-heading-anchor-permalink" href="#Write-ACORN&#39;s-files" title="Permalink"></a></h2><p><code>build</code> writes the four components as ACORN reads them. ACORN multiplies each component by a level of its own, so write the series at full adoption and set the levels there. One set of files then serves every scenario.</p><pre><code class="language-julia hljs">series = joinpath(folder, &quot;series&quot;)
+config = joinpath(folder, &quot;load_config&quot;)
+summary = NYLoadModel.build(temperature, [weather_year], series; config_dir=config, baseline,
+                            sectors=Dict(&quot;resstock&quot; =&gt; homes, &quot;comstock&quot; =&gt; shops),
+                            sector_levels=Dict(&quot;resstock&quot; =&gt; NYLoadModel.statewide(1),
+                                               &quot;comstock&quot; =&gt; NYLoadModel.statewide(1)),
+                            ev=NYLoadModel.EVModel())</code></pre><pre><code class="nohighlight hljs">4×4 DataFrame
+ Row │ year   component  twh        peak_mw
+     │ Int64  String     Float64    Float64
+─────┼───────────────────────────────────────
+   1 │  1994  baseline   155.538    30918.2
+   2 │  1994  resstock    70.0729   79464.8
+   3 │  1994  comstock     6.16222  11053.7
+   4 │  1994  ev          10.8704    3386.58</code></pre><p><code>twh</code> is the energy of the year and <code>peak_mw</code> its highest hour, for each component alone. The files are:</p><pre><code class="language-julia hljs">[readdir(series); readdir(config)]</code></pre><pre><code class="nohighlight hljs">8-element Vector{String}:
+ &quot;load_baseline_1994.csv&quot;
+ &quot;load_comstock_1994.csv&quot;
+ &quot;load_ev_1994.csv&quot;
+ &quot;load_resstock_1994.csv&quot;
+ &quot;load_summary.csv&quot;
+ &quot;load_baseline_config.csv&quot;
+ &quot;load_comstock_config.csv&quot;
+ &quot;load_resstock_config.csv&quot;</code></pre><p>A series file has the dates of 2019, whatever the weather year, and one column per zone in MW:</p><pre><code class="language-julia hljs">first(CSV.read(joinpath(series, &quot;load_resstock_1994.csv&quot;), DataFrame), 3)</code></pre><pre><code class="nohighlight hljs">3×12 DataFrame
+ Row │ datetime             A        B        C        D        E        F        G        H        I        J        K
+     │ Timestam…            Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64  Float64
+─────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ 2019-01-01T00:00:00  2361.28  1159.13  2069.64  222.601  815.646  1340.71  1989.95  667.583  714.843  4478.69  3608.25
+   2 │ 2019-01-01T01:00:00  2371.57  1165.37  2058.65  203.378  804.624  1258.1   1993.36  673.404  775.691  4806.4   3648.47
+   3 │ 2019-01-01T02:00:00  2443.91  1312.16  2144.12  201.303  836.087  1250.24  2102.43  687.624  880.796  4876.51  3836.71</code></pre><p>A bus table gives the share of each of ACORN&#39;s buses in its zone&#39;s load. ACORN has its own table for the vehicles.</p><pre><code class="language-julia hljs">buses = CSV.read(joinpath(config, &quot;load_resstock_config.csv&quot;), DataFrame)
+first(buses[:, [&quot;zone&quot;, &quot;bus_id&quot;, &quot;participation_factor&quot;]], 3)</code></pre><pre><code class="nohighlight hljs">3×3 DataFrame
+ Row │ zone       bus_id  participation_factor
+     │ DataStri…  Int64   Float64
+─────┼─────────────────────────────────────────
+   1 │ A              54             0.0735979
+   2 │ A              55             0.182985
+   3 │ A              56             0.138266</code></pre><p>Last, write the levels. The series of the vehicles is for 3,000,000 of them, so 2,000,000 are a level of 2/3.</p><pre><code class="language-julia hljs">levels = NYLoadModel.scenario_levels(res=NYLoadModel.Adoption(level_homes), com=NYLoadModel.Adoption(level_commercial),
+                                     ev=NYLoadModel.Adoption(vehicles / 3_000_000)).levels
+NYLoadModel.write_levels_json(joinpath(folder, &quot;levels.json&quot;), levels)
+print(read(joinpath(folder, &quot;levels.json&quot;), String))</code></pre><pre><code class="nohighlight hljs">{
+  &quot;base&quot;: 1.0,
+  &quot;com&quot;: 0.25,
+  &quot;ev&quot;: 0.6667,
+  &quot;res&quot;: 0.4
+}
+</code></pre><p>To use the files in ACORN:</p><ol><li>Copy the series to the run&#39;s folder of time series.</li><li>Copy the bus tables to the run&#39;s <code>config/load</code>.</li><li>Copy the levels into <code>load_scaling</code> in the run&#39;s <code>simulation.json</code>.</li></ol><h2 id="Where-to-go-next"><a class="docs-heading-anchor" href="#Where-to-go-next">Where to go next</a><a id="Where-to-go-next-1"></a><a class="docs-heading-anchor-permalink" href="#Where-to-go-next" title="Permalink"></a></h2><ul><li><strong>Another climate.</strong> The release has temperatures for four futures from 2020 to 2059. Change the file&#39;s name, for example to <code>ny_temperature_rcp85hotter_2020_2059</code>.</li><li><strong>Your own temperatures.</strong> <a href="../temperatures/">Temperatures and networks</a> gives the form of the file, and how to check and correct a climate model.</li><li><strong>The same from the shell.</strong> <a href="../new-york/">New York&#39;s load</a> shows the <code>build</code> command and its options.</li><li><strong>Other ways to choose levels.</strong> <a href="../levels/">Electrification levels</a> shows how to match a scenario or a target load.</li><li><strong>New York&#39;s neighbors.</strong> <a href="../neighbors/">The neighbors&#39; load</a> builds the load of New England, PJM and Ontario.</li></ul><p>This page is made from <code>docs/tutorial.jl</code>, which <code>docs/make.jl</code> runs when it builds the site.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../">« Home</a><a class="docs-footer-nextpage" href="../model/">How the load is modeled »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 25 December 2026 00:09">Friday 25 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

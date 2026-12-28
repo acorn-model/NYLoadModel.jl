@@ -85,7 +85,7 @@ deriv(f, t; h=1e-6) = (f(t + h) - f(t - h)) / 2h
         @test_throws ArgumentError E.EVModel(; extrapolation=:cubic)
     end
 
-    @testset "series: local standard time on the 2019 calendar, zonal fleet" begin
+    @testset "series: clock time on the 2019 calendar, zonal fleet" begin
         c = E.ev_curves()
         temp = synthetic_temperature(2014:2015)
         m = E.EVModel(c, Dict("A" => 200_000.0, "J" => 50_000.0); basis=:hourly)
@@ -103,7 +103,17 @@ deriv(f, t; h=1e-6) = (f(t + h) - f(t - h)) / 2h
         @test s.J[k] ≈ E.ev_curve(c, 0, false, Tk) * 0.5 / 1000
         own = E.predict(m, temp; times)                     # 2015-01-05 is a Monday
         @test own.J[k] ≈ E.ev_curve(c, 0, true, Tk) * 0.5 / 1000
-        @test E.ev_hours([DateTime(2019, 7, 1, 23)]) == ([18], BitVector([true]))   # standard time all year
+        # 23:00 UTC is 19:00 on New York's clocks in summer and 18:00 in winter
+        @test E.ev_hours([DateTime(2019, 7, 1, 23)]) == ([19], BitVector([true]))
+        @test E.ev_hours([DateTime(2019, 1, 7, 23)]) == ([18], BitVector([true]))
+        # the clocks skip 2:00 on 10 March 2019 and have 1:00 twice on 3 November
+        @test E.ev_hours(DateTime(2019, 3, 10, 5) .+ Hour.(0:3))[1] == [0, 1, 3, 4]
+        @test E.ev_hours(DateTime(2019, 11, 3, 4) .+ Hour.(0:3))[1] == [0, 1, 1, 2]
+        # with a calendar year, the clocks change on its dates: 10 March 2015 stands for 10 March 2019
+        h = E.ev_hours(times; calendar_year=2019)[1]
+        @test h[findfirst(==(DateTime(2015, 3, 9, 23)), times)] == 18
+        @test h[findfirst(==(DateTime(2015, 3, 10, 23)), times)] == 19
+        @test E.ev_hours([DateTime(2050, 7, 1, 23)])[1] == [19]
         # trailing24: the hour and the 23 before it; at the start of the record, the hours there are
         tr = E.predict(E.EVModel(c, Dict("A" => 100_000.0); basis=:trailing24), temp; times, calendar_year=2019)
         for u in (DateTime(2015, 1, 1, 0), DateTime(2015, 3, 2, 17))

@@ -40,7 +40,7 @@ Don't apply a level twice. If it is in the series, set ACORN's `load_scaling` to
 | `--config-dir` | none | folder for the bus tables, which are written only if you give it |
 | `--baseline-model`, `--resstock-model`, `--comstock-model` | none | the networks |
 | `--resstock-level`, `--comstock-level` | 0 | electrification level: one number, or a CSV file by zone |
-| `--calendar-year` | 2019 | year whose weekdays and holidays are used; `own` for each weather year's own |
+| `--calendar-year` | 2019 | year whose weekdays, holidays and, for vehicles, clock changes are used; `own` for each weather year's own |
 | `--baseline-year` | last training year | the baseline network's year input |
 | `--ev` | off | also write the electric vehicles |
 | `--ev-fleet` | 3,000,000 vehicles | the number of vehicles, or a CSV file with the columns `zone` and `vehicles` |
@@ -52,7 +52,8 @@ Don't apply a level twice. If it is in the series, set ACORN's `load_scaling` to
 
 - **Fleet.** One number for `--ev-fleet` is split over the zones in the proportions of `src/data/ev_fleet.csv`.
 - **Temperature.** `trailing24` is the mean of the hour and the 23 hours before it, `hourly` the hour's own temperature,
-  and `local_day` the mean of its day in Eastern Standard Time. With `local_day` the load jumps at midnight.
+  and `local_day` the mean of its day in Eastern Standard Time. With `local_day` the load can jump at
+  midnight, standard time.
 - **Mileage.** The package's profiles are for 25 miles a day. To use another mileage, get EVI-Pro Lite's files for it
   from NREL's API and convert them:
 
@@ -121,4 +122,4 @@ charging = NYLoadModel.predict(cars, temperature; times=hours, calendar_year=201
 
 Each result has a `time` column in UTC and one column per zone, in MW. `NYLoadModel.build` writes ACORN's files.
 
-`predict` uses the weather year's own weekdays unless you pass `calendar_year=2019`, as `build` does.
+`predict` uses the weather year's own calendar unless you pass `calendar_year=2019`, as `build` does.

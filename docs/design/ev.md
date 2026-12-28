@@ -19,7 +19,7 @@ NREL's profiles are for a day at one temperature. The model has to choose a temp
 |---|---|---|
 | mean of the hour and the 23 before it | `trailing24`, the default | charging replaces the energy of the past day's driving, and the load changes smoothly |
 | the hour's own | `hourly` | charging at night follows the coldest hours |
-| mean of the calendar day | `local_day` | the load jumps at midnight |
+| mean of the day in Eastern Standard Time | `local_day` | the load can jump at midnight, standard time |
 
 The choice matters little for a year: in 1982 to 2019, the mean energy is 11.05 to 11.07 TWh a year, and the mean peak
 3.38 to 3.42 GW, with the temperatures of release `inputs-2026-12-18b`. In the coldest week of 1994, the default gives
@@ -33,11 +33,11 @@ Charging then stops rising in the coldest hours, which are the ones that matter 
 In the temperatures of release `inputs-2026-12-18b` for 1982 to 2019, the 24-hour mean temperature was below -20 °C in
 0.5% of the zone hours, and never above 40 °C.
 
-## Standard time
+## Clock time
 
-The curves are read in Eastern Standard Time all year, as NREL's building data are. Drivers follow the clock, which
-moves to daylight saving time from March to November. In those months, the model's charging comes an hour late on the
-clock.
+NREL's profiles come from drivers' travel, which follows the clock. The curves are therefore read at the hour on New
+York's clocks, which move to daylight saving time from March to November. With `--calendar-year 2019`, the clocks change
+on 2019's dates in every weather year.
 
 Holidays count as the weekday they fall on.
 

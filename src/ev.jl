@@ -24,13 +24,14 @@
 # - `:hourly`: the hour's own temperature, as in the notebook. The coldest overnight hours then fall below -20 °C,
 #   where the curves are extrapolated;
 # - `:local_day`: the mean of the local standard-time day that holds the hour, the same for all 24 hours. The load
-#   then steps at local midnight when the day's mean temperature changes from one day to the next.
+#   then steps at midnight, standard time, when the day's mean temperature changes from one day to the next.
 # Beyond -20 and 40 °C the curves are extended linearly (`extrapolation=:linear`, the default) or held at the end
 # values (`extrapolation=:clamp`, as 04_EV did).
 #
-# EVI-Pro Lite's profiles are in local clock time. The curves are evaluated at New York standard time (UTC-5) hours
-# and days of week, taken from ACORN's 2019 calendar by default, as the other components take day of week; the
-# notebook took them from the UTC timestamps. Holidays count as the weekdays they fall on, as in the notebook.
+# EVI-Pro Lite's profiles come from drivers' travel, which follows the clock. The curves are evaluated at the hours
+# and days of the week of New York's clocks, with daylight saving time, taken from ACORN's 2019 calendar by default,
+# as the other components take day of week; the notebook took them from the UTC timestamps. Holidays count as the
+# weekdays they fall on, as in the notebook.
 #
 # The packaged table `src/data/ev_profiles.csv` is the hourly profile from the 100,000-vehicle, 25-mile files, and
 # `src/data/ev_fleet.csv` the zonal fleet of acorn-julia's model (`src/data/PROVENANCE.md` gives both sources).
@@ -39,7 +40,7 @@ const EV_TEMPERATURES = [-20.0, -10.0, 0.0, 10.0, 20.0, 30.0, 40.0]
 const EV_PROFILE_FLEET = 100_000
 const EV_PROFILE_DVMT = 25
 const EV_DAY_TYPES = ("weekday", "weekend")
-const EV_LOCAL_OFFSET = Hour(-5)     # New York standard time, at which the profiles' local hours are taken
+const EV_DAY_OFFSET = Hour(-5)       # New York standard time, whose days `:local_day` averages the temperature over
 const EV_PROFILE_COLUMNS = ["datetime", "load_kW", "load_type", "is_week_day", "fleet_size", "mean_dvmt", "temp_c"]
 
 """The name of EVI-Pro Lite's profile file for a fleet, mean daily miles and temperature:
@@ -180,7 +181,7 @@ end
 """
     EVCurves
 
-One charging curve for each hour (0-23, local time) and day type: kW per 100,000 vehicles as a function of
+One charging curve for each hour (0-23, New York clock time) and day type: kW per 100,000 vehicles as a function of
 temperature (°C). `ev_curves` builds them from an hourly profile; `ev_curve` evaluates one.
 """
 struct EVCurves
@@ -235,7 +236,7 @@ Give the charging load of 100,000 vehicles, in kW.
 
 # Arguments
 - `c`: the curves, from [`ev_curves`](@ref).
-- `hour`: the hour of the day in Eastern Standard Time, 0 to 23.
+- `hour`: the hour of the day on New York's clocks, 0 to 23.
 - `weekday`: `true` for a weekday, `false` for a weekend day.
 - `temp`: the temperature in °C.
 - `extrapolation`: beyond the profiles' temperatures (-20 to 40 °C), `:linear` continues each curve in a straight line,
@@ -297,12 +298,13 @@ EVModel(curves::EVCurves=ev_curves(), fleet::AbstractDict=ev_fleet(); basis::Sym
 """
     ev_hours(times; calendar_year=nothing)
 
-The local standard-time hour (0-23) and whether it is a weekday, for each UTC hour of `times`. With `calendar_year`,
-both are taken from the same position in that year (`same_position`), and `times` must be one standard year.
+The hour on New York's clocks (0-23) and whether it is a weekday, for each UTC hour of `times`. With `calendar_year`,
+both are taken from the same position in that year (`same_position`), as are the dates on which the clocks change, and
+`times` must be one standard year.
 """
 function ev_hours(times::AbstractVector{DateTime}; calendar_year=nothing)
     cal = calendar_year === nothing ? times : same_position(times, calendar_year)
-    local_ = cal .+ EV_LOCAL_OFFSET
+    local_ = local_time.(cal, Ref(TimeZone(NY_TZ)))
     return hour.(local_), dayofweek.(local_) .<= 5
 end
 
@@ -340,7 +342,7 @@ starts or ends inside a local day are averaged over the hours it has. Returns `t
 function local_day_mean(temp::AbstractDataFrame, times::AbstractVector{DateTime}; zones=ZONES)
     lo, hi = minimum(times) - Day(1), maximum(times) + Day(1)
     rows = (temp.time .>= lo) .& (temp.time .<= hi)
-    days = Date.(temp.time[rows] .+ EV_LOCAL_OFFSET)
+    days = Date.(temp.time[rows] .+ EV_DAY_OFFSET)
     sums = Dict{Date, Vector{Float64}}()
     counts = Dict{Date, Vector{Int}}()
     X = Matrix{Float64}(temp[rows, zones])
@@ -351,7 +353,7 @@ function local_day_mean(temp::AbstractDataFrame, times::AbstractVector{DateTime}
         end
     end
     out = DataFrame("time" => collect(times))
-    tdays = Date.(times .+ EV_LOCAL_OFFSET)
+    tdays = Date.(times .+ EV_DAY_OFFSET)
     for (j, z) in enumerate(zones)
         out[!, z] = [haskey(sums, d) && counts[d][j] > 0 ? sums[d][j] / counts[d][j] : NaN for d in tdays]
     end
@@ -362,7 +364,7 @@ end
     predict(m::EVModel, temp; times=nothing, calendar_year=nothing)
 
 The charging load: each zone's curve at its temperature (`m.basis`), times its fleet over 100,000 and divided by
-1,000. Days of the week and hours are in Eastern Standard Time.
+1,000. Hours and days of the week are those of New York's clocks, with daylight saving time.
 """
 function predict(m::EVModel, temp::AbstractDataFrame; times=nothing, calendar_year=nothing)
     times = times === nothing ? collect(temp.time) : collect(times)

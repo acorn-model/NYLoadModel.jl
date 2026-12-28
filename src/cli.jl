@@ -371,7 +371,8 @@ function cli_settings(; testing::Bool=false)
                    "(clamp)"
         "--calendar-year"
             default = string(SIENNA_YEAR)
-            help = "year whose days of week and holidays are used; 'own' for each weather year's own"
+            help = "year whose days of week, holidays and, with --ev, clock changes are used; 'own' for each " *
+                   "weather year's own"
         "--baseline-year"
             arg_type = Int
             help = "baseline network's year input (default: last training year)"

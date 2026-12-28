@@ -17,7 +17,8 @@ zone's load over ACORN's buses.
 - `sector_levels`: with the same keys, each sector's level in each zone, such as `NYLoadModel.statewide(1)` for full
   adoption. Every sector needs one.
 - `ev`: an [`EVModel`](@ref). Its series is written for the model's fleet. There is no bus table for it.
-- `calendar_year`: the year whose days of the week and holidays are used. `nothing` takes each weather year's own.
+- `calendar_year`: the year whose days of the week, holidays and, for `ev`, clock changes are used. `nothing` takes each
+  weather year's own.
 - `baseline_year`: the year that sets the baseline's level of demand, by default the last training year.
 - `var`: the temperature column's name in a file with one row per zone and hour.
 - `verbose`: print a line for each year.

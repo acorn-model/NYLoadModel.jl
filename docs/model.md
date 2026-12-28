@@ -72,8 +72,7 @@ is the curve's value at the zone's temperature, times the zone's number of vehic
 - The temperature is the mean of the hour and the 23 hours before it, since charging replaces the energy of the past
   day's driving.
 - Below -20 °C and above 40 °C, the curves go on in a straight line.
-- Hours of the day are in Eastern Standard Time all year. From March to November, charging therefore comes an hour later
-  on the clock than in EVI-Pro Lite's output.
+- Hours of the day are those of New York's clocks, with daylight saving time, since drivers follow the clock.
 
 The default fleet has 3,000,000 vehicles, split over the zones as in `src/data/ev_fleet.csv`. [New York's
 load](new-york.md) shows how to change it.
@@ -95,8 +94,8 @@ can take them. [Electrification levels](levels.md) shows how to choose one.
 ## The calendar
 
 ACORN labels every weather year with the dates of 2019. The series written for it therefore take the days of the week
-and the holidays of 2019 in every weather year: 15 January is a Tuesday in all of them. Leap days are left out, so a
-year has 8,760 hours.
+and the holidays of 2019 in every weather year: 15 January is a Tuesday in all of them. The vehicles' charging also
+moves with the clocks on 2019's dates. Leap days are left out, so a year has 8,760 hours.
 
 From Julia, `predict` uses the weather year's own calendar unless you pass `calendar_year=2019`.
 

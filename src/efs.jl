@@ -193,36 +193,50 @@ function efs_growth(efs::AbstractDataFrame, year::Integer; base_year::Integer=EF
 end
 
 # The neighbors' EV load from EFS: the increase in each state's light-duty-vehicle load from 2018 to a model year,
-# summed over a region's states, as an hourly series on ACORN's calendar. EFS's hours are each state's local standard
-# time in 2012: 8,760 hours from Sunday 1 January to 30 December, 29 February included (the weekday pattern of its
-# commercial load runs through February without a break).
+# summed over a region's states, as an hourly series on ACORN's calendar. EFS has 8,760 hours from Sunday 1 January to
+# 30 December 2012, 29 February included (the weekday pattern of its commercial load runs through February without a
+# break).
+#
+# Its hours are each state's standard time: its total load for New York keeps the same offset from the metered load of
+# 2012 in Eastern Standard Time in winter and in summer. The light-duty vehicles' shape doesn't follow that. It is a
+# national average by month, hour and day type from the National Household Travel Survey (Mai et al. 2018,
+# NREL/TP-6A20-71500, Table E.10), whose hours are those of the drivers' clocks. EFS holds these hours as Eastern
+# Standard Time all year and in every state, so its charging comes an hour late in summer, and an hour early in
+# Illinois's own time. `efs_hours` puts them back on each state's clocks, as New York's EV load is (`ev_hours`). The
+# residential appliances and water heating have the same fault, but only their yearly energy is used (`efs_energy`).
 
-"""Hours from UTC of each state's local standard time, in which EFS's LocalHourID counts: the states of New York's
-neighbor regions and New York itself. Illinois is on Central time, the others on Eastern."""
-const EFS_UTC_OFFSET = merge(Dict(s => -5 for s in ("NY", "CT", "MA", "ME", "NH", "RI", "VT", "NJ", "DE", "MD", "DC",
-                                                   "PA", "OH", "WV", "VA")), Dict("IL" => -6))
+"""The time zone of each state's EV load: the states of New York's neighbor regions and New York itself. Illinois is on
+Central time, the others on Eastern."""
+const EFS_TIMEZONE = merge(Dict(s => NY_TZ for s in ("NY", "CT", "MA", "ME", "NH", "RI", "VT", "NJ", "DE", "MD", "DC",
+                                                     "PA", "OH", "WV", "VA")), Dict("IL" => "America/Chicago"))
 
 """
-    efs_hours(offset; calendar_year=SIENNA_YEAR)
+    efs_hours(timezone; calendar_year=SIENNA_YEAR)
 
-For each of `calendar_year`'s standard hours (UTC), the EFS hour (LocalHourID) of the same local standard time, for a
-state `offset` hours from UTC, on an EFS day of the same weekday. Day d of the calendar year (counting from 0) takes
-EFS's day d + s, where s (0 to 6) is the number of days from 1 January 2012 to the first day of 2012 with the weekday
-of the calendar year's 1 January; past 30 December 2012, it takes the day a week earlier. The local hours before 1
-January and after 31 December wrap around the year, as the other series do.
+For each of `calendar_year`'s standard hours (UTC), the EFS hour (LocalHourID) that holds the light-duty vehicles' load
+of the same hour on the clocks of `timezone`, on an EFS day of the same weekday. The clocks change on the dates of
+`calendar_year`. LocalHourID is in the state's standard time and the vehicles' hours are in Eastern Standard Time, so a
+state on Central time takes the EFS hour before.
+
+Day d of the calendar year (counting from 0) takes EFS's day d + s, where s (0 to 6) is the number of days from 1
+January 2012 to the first day of 2012 with the weekday of the calendar year's 1 January; past 30 December 2012, it takes
+the day a week earlier. The local hours before 1 January wrap around the year, as the other series do.
 """
-function efs_hours(offset::Integer; calendar_year::Integer=SIENNA_YEAR)
+function efs_hours(timezone::AbstractString; calendar_year::Integer=SIENNA_YEAR)
     isleapyear(calendar_year) &&
         throw(ArgumentError("$calendar_year is a leap year, whose standard hours skip a day of the week"))
     shift = mod(dayofweek(Date(calendar_year, 1, 1)) - dayofweek(Date(EFS_WEATHER_YEAR, 1, 1)), 7)
-    hours = Vector{Int}(undef, 8760)
-    for k in 1:8760
-        d, h = divrem(mod(k - 1 + offset, 8760), 24)        # the local hour's day and hour in the calendar year
+    tz = TimeZone(timezone)
+    times = standard_hours(calendar_year)
+    winter = first(times)
+    behind = Hour(local_time(winter, TimeZone(NY_TZ)) - local_time(winter, tz)).value       # 1 for Central time
+    return map(times) do t
+        clock = local_time(t, tz)
+        d = year(clock) < calendar_year ? 364 : dayofyear(clock) - 1        # 31 December of the year before wraps
         e = d + shift
         e >= 365 && (e -= 7)                                # EFS ends on 30 December 2012, day 364
-        hours[k] = 24e + h + 1
+        return mod1(24e + hour(clock) + 1 - behind, 8760)
     end
-    return hours
 end
 
 """
@@ -251,7 +265,7 @@ end
 Compute the growth of the neighbors' electric vehicle load from EFS, hour by hour.
 
 A region's load is the increase of light-duty vehicles from `base_year` to `year`, summed over its states. It has the
-days of the week of `calendar_year`.
+days of the week of `calendar_year`. Charging follows each state's clocks, with daylight saving time.
 
 # Arguments
 - `efs`: a `Dict` from each state's postal code to its profiles: a table of [`read_efs`](@ref), or the path of a file.
@@ -281,8 +295,8 @@ function neighbor_ev(efs::AbstractDict, states, year::Integer; base_year::Intege
     profiles(s) = (haskey(efs, s) || throw(ArgumentError("no EFS profiles for state $s"));
                    efs[s] isa AbstractString ? read_efs(efs[s]) : efs[s])
     function utc_increase(s, p)
-        haskey(EFS_UTC_OFFSET, s) || throw(ArgumentError("no UTC offset for state $s (EFS_UTC_OFFSET)"))
-        return efs_ev_increase(p, year; base_year)[efs_hours(EFS_UTC_OFFSET[s]; calendar_year)]
+        haskey(EFS_TIMEZONE, s) || throw(ArgumentError("no time zone for state $s (EFS_TIMEZONE)"))
+        return efs_ev_increase(p, year; base_year)[efs_hours(EFS_TIMEZONE[s]; calendar_year)]
     end
     times = standard_hours(calendar_year)
     mw = DataFrame("datetime" => times)

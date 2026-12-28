@@ -105,7 +105,8 @@ NYLoadModel.write_neighbor_ev(ev, "data/neighbors", [1994], "data/neighbors")
 `PJM_East` and `PJM_Rest` don't follow state borders, so this grouping is approximate. Check that it suits your study.
 
 A region's load is the increase that EFS projects for light-duty vehicles from 2018 to the model year, here 2040. It is
-the same in every weather year.
+the same in every weather year, and follows each state's clocks, with daylight saving time
+([why](design/neighbors.md#the-hours-of-efss-charging)).
 
 EFS doesn't cover Ontario. A region in `pinned` takes New York's increase as a fraction of New York's mean load in 2018,
 times the region's own mean load in the weather year.

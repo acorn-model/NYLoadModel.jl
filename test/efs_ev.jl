@@ -20,23 +20,39 @@ function ev_state_file(dir, state, ldv; other=1_000.0)
 end
 
 @testset "neighbors' EV from EFS" begin
-    @testset "EFS's hours on ACORN's calendar, by weekday" begin
+    eastern, central = "America/New_York", "America/Chicago"
+    utc = E.standard_hours(2019)
+    # each UTC hour on New York's or Chicago's clocks in 2019: daylight saving time from 10 March to 3 November, 2 am
+    function clock(t, zone)
+        standard = zone == eastern ? 5 : 6
+        summer = DateTime(2019, 3, 10, 2 + standard) <= t < DateTime(2019, 11, 3, 1 + standard)
+        c = t - Hour(standard - summer)
+        return year(c) < 2019 ? c + Year(1) : c                 # wrapped
+    end
+
+    @testset "EFS's hours on the clocks of ACORN's calendar, by weekday" begin
         efs_time(e) = DateTime(2012, 1, 1) + Hour(e - 1)        # EFS's hours: 2012, 29 February included
-        for offset in (-5, -6)
-            idx = E.efs_hours(offset)
-            utc = E.standard_hours(2019)
-            local_ = [t + Hour(offset) + (year(t + Hour(offset)) < 2019 ? Year(1) : Year(0)) for t in utc]  # wrapped
+        for (zone, behind) in ((eastern, 0), (central, 1))      # the vehicles' hours are Eastern Standard Time
+            idx = E.efs_hours(zone)
+            survey = efs_time.(idx) .+ Hour(behind)
+            on_clock = clock.(utc, zone)
             @test length(idx) == 8760 && all(in(1:8760), idx)
-            @test all(hour.(efs_time.(idx)) .== hour.(local_))
-            @test all(dayofweek.(efs_time.(idx)) .== dayofweek.(local_))
+            @test hour.(survey) == hour.(on_clock)
+            @test dayofweek.(survey) == dayofweek.(on_clock)
             # within a week of the same date, wrapping at the ends of the year
-            gap = [abs(dayofyear(efs_time(e)) - dayofyear(t)) for (e, t) in zip(idx, local_)]
-            @test maximum(gap) <= 7
+            @test maximum(abs.(dayofyear.(survey) .- dayofyear.(on_clock))) <= 7
         end
-        idx = E.efs_hours(-5)
+        at(zone, t) = hour(efs_time(E.efs_hours(zone)[findfirst(==(t), utc)]))
+        @test at(eastern, DateTime(2019, 1, 15, 22)) == 17      # 5 pm in New York
+        @test at(eastern, DateTime(2019, 7, 15, 21)) == 17      # 5 pm in New York, an hour earlier in UTC
+        @test at(central, DateTime(2019, 1, 15, 23)) == 16      # 5 pm in Chicago, EFS's hour before
+        @test at(central, DateTime(2019, 7, 15, 22)) == 16
+        @test [at(eastern, DateTime(2019, 3, 10, h)) for h in 6:7] == [1, 3]     # the clocks skip 2 am
+        @test [at(eastern, DateTime(2019, 11, 3, h)) for h in 5:7] == [1, 1, 2]  # and repeat 1 am
+        idx = E.efs_hours(eastern)
         @test idx[6] == 2 * 24 + 1                 # 1 January 2019, 00:00 EST (Tuesday): 3 January 2012
         @test idx[1] == 359 * 24 + 19 + 1          # 31 December 2018, 19:00 EST: as 31 December 2019, a Tuesday
-        @test_throws ArgumentError E.efs_hours(-5; calendar_year=2020)
+        @test_throws ArgumentError E.efs_hours(eastern; calendar_year=2020)
     end
 
     dir = mktempdir()
@@ -46,20 +62,20 @@ end
                  "DE" => ev_state_file(dir, "DE", (y, h) -> y == 2018 ? 0.0 : 100.0),
                  "IL" => ev_state_file(dir, "IL", (y, h) -> y == 2018 ? 1.0 : 1.0 + ramp(h)))
 
-    @testset "each state's increase, at its UTC offset" begin
+    @testset "each state's increase, on its clocks" begin
         @test E.efs_ev_increase(E.read_efs(paths["NJ"]), 2040)[1:3] == [0.0, 1.0, 2.0]
         @test_throws ArgumentError E.efs_ev_increase(E.read_efs(paths["NJ"]), 2030)
         ev = E.neighbor_ev(paths, ["East" => ["NJ", "DE"], "West" => ["IL"]], 2040; pinned=["IESO"])
         @test names(ev.mw) == ["datetime", "East", "West"] && nrow(ev.mw) == 8760
         @test ev.mw.datetime == E.standard_hours(2019)
-        local_hour(offset) = hour.(ev.mw.datetime .+ Hour(offset))
-        @test ev.mw.East == 100.0 .+ local_hour(-5)          # NJ's ramp in Eastern time, plus DE's flat 100 MW
-        @test ev.mw.West == Float64.(local_hour(-6))         # Illinois in Central time
+        ny_hour, chicago_hour = hour.(clock.(utc, eastern)), hour.(clock.(utc, central))
+        @test ev.mw.East == 100.0 .+ ny_hour                 # NJ's ramp on Eastern clocks, plus DE's flat 100 MW
+        @test ev.mw.West == mod.(chicago_hour .- 1, 24)      # Illinois on Central clocks, from EFS's hour before
         # IESO: New York's increase per MW of New York's mean 2018 load (1,010 MW)
         @test names(ev.per_unit) == ["datetime", "IESO"]
-        @test ev.per_unit.IESO ≈ 2 .* local_hour(-5) ./ 1_010
+        @test ev.per_unit.IESO ≈ 2 .* ny_hour ./ 1_010
         @test_throws ArgumentError E.neighbor_ev(paths, ["East" => ["PA"]], 2040)            # no profiles
-        @test_throws ArgumentError E.neighbor_ev(Dict("TX" => paths["IL"]), ["South" => ["TX"]], 2040)  # no offset
+        @test_throws ArgumentError E.neighbor_ev(Dict("TX" => paths["IL"]), ["South" => ["TX"]], 2040)  # no time zone
     end
 
     @testset "neighbor_ev_<year>.csv beside the neighbors' load" begin

@@ -91,9 +91,27 @@ It is a separate file because ACORN multiplies the modeled neighbors' load by mo
 demand, and these should not apply to charging.
 
 - The load is the increase in EFS's light-duty vehicles from 2018 to the model year, summed over the states.
-- EFS's hours are in each state's standard time, in the calendar of 2012. Each day of ACORN's calendar takes a day of
-  EFS with the same weekday, at most a week away.
+- Charging follows the clock, so it comes an hour earlier in standard time during daylight saving time.
+- EFS is in the calendar of 2012. Each day of ACORN's calendar takes a day of EFS with the same weekday, at most a week
+  away.
 - Ontario is not in EFS. It takes New York's increase in proportion to its own load, which is an assumption.
+
+### The hours of EFS's charging
+
+EFS numbers its hours in each state's standard time, but its charging needs a correction. The charging profile is a
+national average by month, hour and day type, from the [National Household Travel Survey](https://nhts.ornl.gov)
+([Mai et al. 2018](https://doi.org/10.2172/1459351), Table E.10). The survey records the time on the driver's clock.
+
+EFS treats these times as Eastern Standard Time, all year and in every state. Two comparisons show it:
+
+- On weekdays, EFS's charging in the Eastern states matches the survey's arrivals at home and work hour for hour, in
+  summer as in winter (correlations of 0.98 and 0.99). In standard time, the summer hours would be one earlier.
+- In Illinois, EFS's charging comes an hour before the survey's arrivals in both seasons.
+
+`neighbor_ev` therefore reads the charging at the hour on each state's clocks. The yearly energy stays the same.
+
+EFS's residential appliances and water heating have the same fault. It has no effect here, since NYLoadModel uses only
+their yearly energy.
 
 ## Limits
 

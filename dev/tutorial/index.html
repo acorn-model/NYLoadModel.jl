@@ -3,54 +3,66 @@
 using CairoMakie, CSV, DataFrames, Dates, Downloads, Statistics
 set_theme!(fontsize=13, size=(760, 380), Axis=(xgridvisible=false, ygridvisible=false))
 CairoMakie.activate!(type=&quot;png&quot;, px_per_unit=2)</code></pre><pre><code class="nohighlight hljs">Precompiling packages...
-   1653.6 ms  ✓ Unitful → NaNMathExt
-   1013.2 ms  ✓ Roots → RootsChainRulesCoreExt
-   1117.7 ms  ✓ libdrm_jll
-   1478.0 ms  ✓ FastInterpolations → FastInterpolationsChainRulesCoreExt
-   1083.3 ms  ✓ FilePaths
-   1185.9 ms  ✓ ColorBrewer
-   3083.1 ms  ✓ Graphics
-   1686.6 ms  ✓ GettextRuntime_jll
-   4074.9 ms  ✓ Interpolations
-   2694.0 ms  ✓ StatsFuns → ChainRulesCoreExt
-   1591.9 ms  ✓ libva_jll
-   1869.7 ms  ✓ Glib_jll
-   3711.7 ms  ✓ Distributions → DistributionsChainRulesCoreExt
-   1519.0 ms  ✓ Cairo_jll
-   2296.7 ms  ✓ Interpolations → InterpolationsUnitfulExt
-   6490.1 ms  ✓ ExactPredicates
-   1325.0 ms  ✓ HarfBuzz_jll
-   2656.6 ms  ✓ KernelDensity
-   1098.1 ms  ✓ libass_jll
-   1247.5 ms  ✓ Pango_jll
-   1528.4 ms  ✓ FFMPEG_jll
-   2874.7 ms  ✓ Cairo
-   5319.9 ms  ✓ DelaunayTriangulation
-  15840.4 ms  ✓ GeometryBasics
-   1080.2 ms  ✓ GeometryBasics → IntervalSetsExt
-   1436.7 ms  ✓ Packing
-   1970.9 ms  ✓ ShaderAbstractions
-   2515.6 ms  ✓ FreeTypeAbstraction
-   6313.0 ms  ✓ GridLayoutBase
-   4919.2 ms  ✓ MathTeXEngine
- 140680.7 ms  ✓ Makie
-   4670.0 ms  ✓ IntervalArithmetic → IntervalArithmeticMakieExt
-   5244.5 ms  ✓ IntervalSets → IntervalSetsMakieExt
-  38403.5 ms  ✓ CairoMakie
-  34 dependencies successfully precompiled in 210 seconds. 266 already precompiled.
+   2330.6 ms  ✓ Unitful → NaNMathExt
+   1267.0 ms  ✓ libdrm_jll
+   1355.8 ms  ✓ FastInterpolations → FastInterpolationsChainRulesCoreExt
+   1181.1 ms  ✓ Roots → RootsChainRulesCoreExt
+   1251.4 ms  ✓ FilePaths
+   1444.0 ms  ✓ ColorBrewer
+   3033.8 ms  ✓ Graphics
+   1243.1 ms  ✓ GettextRuntime_jll
+   3186.9 ms  ✓ StatsFuns → ChainRulesCoreExt
+   5781.4 ms  ✓ Interpolations
+   3584.2 ms  ✓ Distributions → DistributionsChainRulesCoreExt
+   1754.2 ms  ✓ libva_jll
+   1810.1 ms  ✓ Glib_jll
+   2469.2 ms  ✓ Interpolations → InterpolationsUnitfulExt
+   2700.7 ms  ✓ KernelDensity
+   1921.4 ms  ✓ Cairo_jll
+   8574.0 ms  ✓ ExactPredicates
+   1173.3 ms  ✓ HarfBuzz_jll
+   1159.6 ms  ✓ libass_jll
+   1435.2 ms  ✓ Pango_jll
+   2073.5 ms  ✓ FFMPEG_jll
+   3723.8 ms  ✓ Cairo
+   7004.3 ms  ✓ DelaunayTriangulation
+  19587.2 ms  ✓ GeometryBasics
+   1431.6 ms  ✓ GeometryBasics → IntervalSetsExt
+   1515.4 ms  ✓ Packing
+   2926.8 ms  ✓ ShaderAbstractions
+   3562.3 ms  ✓ FreeTypeAbstraction
+   7943.5 ms  ✓ GridLayoutBase
+   6793.7 ms  ✓ MathTeXEngine
+ 183866.6 ms  ✓ Makie
+   5302.2 ms  ✓ IntervalArithmetic → IntervalArithmeticMakieExt
+   5908.9 ms  ✓ IntervalSets → IntervalSetsMakieExt
+  49839.7 ms  ✓ CairoMakie
+  34 dependencies successfully precompiled in 272 seconds. 266 already precompiled.
   113 dependencies precompiled but different versions are currently loaded (AbstractFFTs, AbstractFFTs → AbstractFFTsChainRulesCoreExt, AbstractTrees, Accessors, Accessors → LinearAlgebraExt, Accessors → StaticArraysExt, Accessors → StructArraysExt, Adapt, Adapt → AdaptSparseArraysExt, Adapt → AdaptStaticArraysExt, ArgTools, Base64, CEnum, ChainRulesCore, ChainRulesCore → ChainRulesCoreSparseArraysExt, Compat, Compat → CompatLinearAlgebraExt, CompilerSupportLibraries_jll, CompositionsBase, CompositionsBase → CompositionsBaseInverseFunctionsExt, ConstructionBase, ConstructionBase → ConstructionBaseLinearAlgebraExt, ConstructionBase → ConstructionBaseStaticArraysExt, DataAPI, DataStructures, DataValueInterfaces, Dates, Distributed, DocStringExtensions, Downloads, Expat_jll, FilePathsBase, FilePathsBase → FilePathsBaseMmapExt, FillArrays, FillArrays → FillArraysSparseArraysExt, FillArrays → FillArraysStaticArraysExt, FillArrays → FillArraysStatisticsExt, InteractiveUtils, InverseFunctions, InverseFunctions → InverseFunctionsDatesExt, IrrationalConstants, IteratorInterfaceExtensions, JLLWrappers, JSON, JSON → JSONSerializationExt, JuliaSyntaxHighlighting, LaTeXStrings, LazyJLLWrappers, LibCURL, LibCURL_jll, LibGit2, LibGit2_jll, LibSSH2_jll, Libiconv_jll, LogExpFunctions, LogExpFunctions → LogExpFunctionsChainRulesCoreExt, LogExpFunctions → LogExpFunctionsInverseFunctionsExt, Logging, MacroTools, Markdown, Missings, Mmap, MozillaCACerts_jll, NaNMath, NetworkOptions, OpenLibm_jll, OpenSSL_jll, OpenSpecFun_jll, OrderedCollections, PCRE2_jll, Parsers, Pkg, Pkg → REPLExt, PrecompileTools, Preferences, Printf, REPL, Reexport, Scratch, Serialization, SortingAlgorithms, SparseArrays, SpecialFunctions, SpecialFunctions → SpecialFunctionsChainRulesCoreExt, StaticArrays, StaticArrays → StaticArraysChainRulesCoreExt, StaticArrays → StaticArraysStatisticsExt, StaticArraysCore, Statistics, Statistics → SparseArraysExt, StructArrays, StructArrays → AdaptExt, StructArrays → LinearAlgebraExt, StructArrays → SparseArraysExt, StructArrays → StaticArraysExt, StructUtils, StructUtils → StructUtilsStaticArraysCoreExt, StructUtils → StructUtilsTablesExt, StyledStrings, SuiteSparse, SuiteSparse_jll, TOML, TableTraits, Tables, Tar, TranscodingStreams, UUIDs, Unicode, Xorg_libpciaccess_jll, Zlib_jll, Zstd_jll, nghttp2_jll and p7zip_jll). Restart julia to access the new versions. Otherwise, 158 dependents of these packages may trigger further precompilation to work with the unexpected versions.
 Precompiling packages...
-    520.3 ms  ✓ FilePathsURIsExt (serial)
+    604.5 ms  ✓ FilePathsURIsExt (serial)
   1 dependency successfully precompiled in 1 seconds
 Precompiling packages...
-    569.1 ms  ✓ ForwardDiffExt (serial)
-  1 dependency successfully precompiled in 1 seconds
-Precompiling packages...
-    497.8 ms  ✓ RootsForwardDiffExt (serial)
-  1 dependency successfully precompiled in 1 seconds
-Precompiling packages...
-    778.8 ms  ✓ InterpolationsForwardDiffExt (serial)
+   1575.7 ms  ✓ ZygoteColorsExt (serial)
   1 dependency successfully precompiled in 2 seconds
+Precompiling packages...
+    574.9 ms  ✓ ArrayInterfaceUnitfulExt (serial)
+  1 dependency successfully precompiled in 1 seconds
+Precompiling packages...
+    650.1 ms  ✓ ForwardDiffExt (serial)
+  1 dependency successfully precompiled in 1 seconds
+Precompiling packages...
+    559.3 ms  ✓ RootsForwardDiffExt (serial)
+  1 dependency successfully precompiled in 1 seconds
+Precompiling packages...
+    943.6 ms  ✓ InterpolationsForwardDiffExt (serial)
+  1 dependency successfully precompiled in 1 seconds
+Precompiling packages...
+   2185.7 ms  ✓ IntervalArithmeticForwardDiffExt (serial)
+  1 dependency successfully precompiled in 2 seconds
+Precompiling packages...
+    589.5 ms  ✓ FastInterpolationsForwardDiffExt (serial)
+  1 dependency successfully precompiled in 1 seconds
 </code></pre><h2 id="The-networks-and-the-temperatures"><a class="docs-heading-anchor" href="#The-networks-and-the-temperatures">The networks and the temperatures</a><a id="The-networks-and-the-temperatures-1"></a><a class="docs-heading-anchor-permalink" href="#The-networks-and-the-temperatures" title="Permalink"></a></h2><p>The package&#39;s releases hold the trained networks and temperatures to use with them. This tutorial takes both from the current release, <code>inputs-2026-12-22</code>. Its networks were trained on the ERA5 reanalysis.</p><p>The temperatures come from a climate simulation, called TGW, that reproduces the weather of 1980 to 2019. They were corrected to ERA5, so they fit these networks. Observed temperatures would fit as well. <a href="../temperatures/">Temperatures and networks</a> explains which files go together.</p><pre><code class="language-julia hljs">release = &quot;https://github.com/acorn-model/NYLoadModel.jl/releases/download/inputs-2026-12-22&quot;
 folder = mktempdir()
 for name in (&quot;ny_networks&quot;, &quot;ny_temperature_historical_1980_2019&quot;)
@@ -252,4 +264,4 @@ print(read(joinpath(folder, &quot;levels.json&quot;), String))</code></pre><pre>
   &quot;ev&quot;: 0.6667,
   &quot;res&quot;: 0.4
 }
-</code></pre><p>To use the files in ACORN:</p><ol><li>Copy the series to the run&#39;s folder of time series.</li><li>Copy the bus tables to the run&#39;s <code>config/load</code>.</li><li>Copy the levels into <code>load_scaling</code> in the run&#39;s <code>simulation.json</code>.</li></ol><h2 id="Where-to-go-next"><a class="docs-heading-anchor" href="#Where-to-go-next">Where to go next</a><a id="Where-to-go-next-1"></a><a class="docs-heading-anchor-permalink" href="#Where-to-go-next" title="Permalink"></a></h2><ul><li><strong>Another climate.</strong> The release has temperatures for four futures from 2020 to 2059. Change the file&#39;s name, for example to <code>ny_temperature_rcp85hotter_2020_2059</code>.</li><li><strong>Your own temperatures.</strong> <a href="../temperatures/">Temperatures and networks</a> gives the form of the file, and how to check and correct a climate model.</li><li><strong>The same from the shell.</strong> <a href="../new-york/">New York&#39;s load</a> shows the <code>build</code> command and its options.</li><li><strong>Other ways to choose levels.</strong> <a href="../levels/">Electrification levels</a> shows how to match a scenario or a target load.</li><li><strong>New York&#39;s neighbors.</strong> <a href="../neighbors/">The neighbors&#39; load</a> builds the load of New England, PJM and Ontario.</li></ul><p>This page is made from <code>docs/tutorial.jl</code>, which <code>docs/make.jl</code> runs when it builds the site.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../">« Home</a><a class="docs-footer-nextpage" href="../model/">How the load is modeled »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 28 December 2026 16:46">Monday 28 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+</code></pre><p>To use the files in ACORN:</p><ol><li>Copy the series to the run&#39;s folder of time series.</li><li>Copy the bus tables to the run&#39;s <code>config/load</code>.</li><li>Copy the levels into <code>load_scaling</code> in the run&#39;s <code>simulation.json</code>.</li></ol><h2 id="Where-to-go-next"><a class="docs-heading-anchor" href="#Where-to-go-next">Where to go next</a><a id="Where-to-go-next-1"></a><a class="docs-heading-anchor-permalink" href="#Where-to-go-next" title="Permalink"></a></h2><ul><li><strong>Another climate.</strong> The release has temperatures for four futures from 2020 to 2059. Change the file&#39;s name, for example to <code>ny_temperature_rcp85hotter_2020_2059</code>.</li><li><strong>Your own temperatures.</strong> <a href="../temperatures/">Temperatures and networks</a> gives the form of the file, and how to check and correct a climate model.</li><li><strong>The same from the shell.</strong> <a href="../new-york/">New York&#39;s load</a> shows the <code>build</code> command and its options.</li><li><strong>Other ways to choose levels.</strong> <a href="../levels/">Electrification levels</a> shows how to match a scenario or a target load.</li><li><strong>New York&#39;s neighbors.</strong> <a href="../neighbors/">The neighbors&#39; load</a> builds the load of New England, PJM and Ontario.</li></ul><p>This page is made from <code>docs/tutorial.jl</code>, which <code>docs/make.jl</code> runs when it builds the site.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../">« Home</a><a class="docs-footer-nextpage" href="../model/">How the load is modeled »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 28 December 2026 17:14">Monday 28 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
